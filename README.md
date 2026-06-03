@@ -110,8 +110,7 @@ agri-saas/
 
 ### Authentication
 - `POST /api/auth/signup` - Create new user account
-- `POST /api/auth/login` - User login
-- `GET /api/auth/me?email=...` - Get current user
+- `GET/POST /api/auth/[...nextauth]` - NextAuth session (credentials sign-in)
 
 ### Farms
 - `GET /api/farms` - List all farms (optionally filter by userId)
