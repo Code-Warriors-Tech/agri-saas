@@ -25,3 +25,5 @@ prisma/migrations
 # Build
 dist
 build
+
+.vercel
