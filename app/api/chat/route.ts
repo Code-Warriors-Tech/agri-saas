@@ -16,7 +16,7 @@ function getAssistantReply(message: string) {
   const attentionFarms = farms.filter((farm: { status: string }) => farm.status.toLowerCase() !== "healthy");
 
   if (!message) {
-    return "Ask me about farm status, crop actions, subscriptions, or where to find something in Rampart Power.";
+    return "Ask me about farm status, crop actions, subscriptions, or where to find something in AgriSaaS.";
   }
 
   if (message.includes("attention") || message.includes("issue") || message.includes("status") || message.includes("irrigation")) {
@@ -35,7 +35,7 @@ function getAssistantReply(message: string) {
 
   if (message.includes("farm") || message.includes("location") || message.includes("region")) {
     const summary = farms.map((farm: { name: string; region: string; crops: string[]; status: string }) => `${farm.name} (${farm.region}, ${farm.crops.length} crops, ${farm.status})`).join("; ");
-    return `You have ${farms.length} farms in Rampart Power: ${summary}.`;
+    return `You have ${farms.length} farms in AgriSaaS: ${summary}.`;
   }
 
   if (message.includes("subscription") || message.includes("billing") || message.includes("plan") || message.includes("premium")) {

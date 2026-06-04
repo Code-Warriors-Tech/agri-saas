@@ -1,4 +1,4 @@
-# Rampart Power (AgriSaaS)
+# AgriSaaS
 
 A full-stack Next.js / React agriculture SaaS dashboard with a PostgreSQL database backend. The demo case study is set in **Nigeria** — Kaduna, Benue, and Oyo farm operations with Naira (₦) billing and staple crops (maize, rice, cassava, yam).
 

@@ -12,7 +12,7 @@ const starterMessages: ChatMessage[] = [
   {
     role: "assistant",
     content:
-      "Hi, I am your Rampart Power assistant. Ask me about farms, crops, subscriptions, or what needs attention today.",
+      "Hi, I am your AgriSaaS assistant. Ask me about farms, crops, subscriptions, or what needs attention today.",
   },
 ];
 

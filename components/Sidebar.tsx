@@ -23,6 +23,7 @@ import {
 import { canAccess } from "../lib/permissions";
 import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
+import { BrandLogo } from "./BrandLogo";
 
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: FiHome, description: "Overview", permission: undefined },
@@ -45,15 +46,9 @@ export function Sidebar() {
   return (
     <aside className={`sidebar${isCollapsed ? " collapsed" : ""}`}>
       <div className="sidebar-top">
-        <div className="sidebar-brand">
-          <div className="sidebar-logo" aria-hidden="true">
-            RP
-          </div>
-          <div className="sidebar-brand-copy">
-            <div className="sidebar-title">Rampart Power</div>
-            <div className="sidebar-subtitle">Nigeria · Farm SaaS</div>
-          </div>
-        </div>
+        <Link href="/dashboard" className="sidebar-brand" aria-label="AgriSaaS home">
+          <BrandLogo variant={isCollapsed ? "sidebarCollapsed" : "sidebar"} />
+        </Link>
 
         <Button
           variant="sidebar"

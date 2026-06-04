@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AuthBrand } from "../../components/AuthBrand";
 import { SignupForm } from "../../components/SignupForm";
+import { hasGoogleOAuth } from "../../lib/auth";
 
 export default function SignupPage() {
   return (
@@ -12,7 +13,7 @@ export default function SignupPage() {
         <p>Start your onboarding: create a farm profile, add fields, and configure inventory.</p>
       </div>
 
-      <SignupForm />
+      <SignupForm showGoogleOAuth={hasGoogleOAuth} />
 
       <p className="auth-switch">
         Already have an account? <Link href="/login">Sign in</Link>

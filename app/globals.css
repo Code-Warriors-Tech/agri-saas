@@ -668,36 +668,39 @@ button.primary:hover {
 
 .auth-brand {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
   margin-bottom: 28px;
 }
 
-.auth-logo {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: #14532d;
-  color: #ffffff;
-  font-weight: 800;
-}
-
-.auth-brand strong,
-.auth-brand span {
-  display: block;
-}
-
-.auth-brand strong {
-  color: #111827;
-  font-size: 1.05rem;
-}
-
-.auth-brand span {
-  margin-top: 3px;
+.auth-brand-tagline {
+  margin: 0;
   color: #6b7280;
   font-size: 0.9rem;
+}
+
+.brand-logo {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+}
+
+.brand-logo--auth {
+  width: min(280px, 100%);
+  height: auto;
+}
+
+.brand-logo--sidebar {
+  width: min(200px, 100%);
+  height: auto;
+}
+
+.brand-logo--sidebar-collapsed {
+  width: 42px;
+  height: auto;
+  object-fit: contain;
+  object-position: left center;
 }
 
 .auth-heading {
@@ -849,54 +852,27 @@ button.primary:hover {
 
 .sidebar-top {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+}
+
+.sidebar-top .sidebar-brand {
+  flex: 1;
+  min-width: 0;
 }
 
 .sidebar-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
+  display: block;
   min-width: 0;
-  padding: 0 8px 8px;
+  padding: 0 4px 12px;
+  text-decoration: none;
 }
 
 .sidebar.collapsed .sidebar-brand {
+  display: flex;
   justify-content: center;
-  padding: 0 0 8px;
-}
-
-.sidebar-logo {
-  display: grid;
-  place-items: center;
-  flex: 0 0 auto;
-  width: 42px;
-  height: 42px;
-  border-radius: 12px;
-  background: #14532d;
-  color: #ffffff;
-  font-weight: 800;
-}
-
-.sidebar-brand-copy {
-  min-width: 0;
-}
-
-.sidebar.collapsed .sidebar-brand-copy {
-  display: none;
-}
-
-.sidebar-title {
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.sidebar-subtitle {
-  color: #6b7280;
-  font-size: 0.9rem;
-  margin-top: 4px;
+  padding: 0 0 12px;
 }
 
 .sidebar-toggle {
@@ -2118,10 +2094,6 @@ button.primary:hover {
 
   .sidebar.collapsed .sidebar-brand {
     justify-content: flex-start;
-  }
-
-  .sidebar.collapsed .sidebar-brand-copy {
-    display: block;
   }
 
   .sidebar-toggle {

@@ -7,7 +7,7 @@ import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
-export function SignupForm() {
+export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boolean }) {
   const router = useRouter();
   const { signup } = useAuth();
   const [error, setError] = useState("");
@@ -41,10 +41,14 @@ export function SignupForm() {
 
   return (
     <>
-      <GoogleSignInButton label="Sign up with Google" />
-      <div className="auth-divider" role="presentation">
-        or register with email
-      </div>
+      {showGoogleOAuth ? (
+        <>
+          <GoogleSignInButton label="Sign up with Google" />
+          <div className="auth-divider" role="presentation">
+            or register with email
+          </div>
+        </>
+      ) : null}
     <form className="auth-form" onSubmit={handleSubmit}>
       <div className="auth-form-grid">
         <label>

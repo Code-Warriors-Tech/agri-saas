@@ -1,0 +1,77 @@
+# Deploy AgriSaaS to Vercel
+
+## Prerequisites
+
+- GitHub repo: `code-warrior200/agri-saas`
+- Vercel project: **agrisas** → https://agrisas.vercel.app
+- PostgreSQL database (recommended: [Neon](https://neon.tech) free tier)
+
+## 1. Database (Neon)
+
+1. Create a project at https://console.neon.tech
+2. Copy the **connection string** (must include `?sslmode=require`)
+3. In Vercel: **Project agrisas → Settings → Environment Variables**
+4. Add:
+
+| Name | Value | Environments |
+|------|--------|--------------|
+| `DATABASE_URL` | `postgresql://...?sslmode=require` | Production, Preview |
+| `NEXTAUTH_SECRET` | Random secret (see below) | Production, Preview |
+
+Generate a secret (PowerShell):
+
+```powershell
+[Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
+```
+
+5. Push schema and seed (from your machine, with `DATABASE_URL` in a local `.env`):
+
+```bash
+npm run db:push
+npm run db:seed
+```
+
+## 2. Vercel environment variables
+
+**Required**
+
+- `NEXTAUTH_SECRET` — already added via CLI for Production; add the same for **Preview** if you use preview URLs.
+- `DATABASE_URL` — your Neon Postgres URL.
+
+**Optional** (Google sign-in)
+
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+
+Set Google OAuth redirect URI to:
+
+`https://agrisas.vercel.app/api/auth/callback/google`
+
+## 3. Deploy
+
+### Option A — Git (recommended)
+
+Push to `main`; Vercel redeploys automatically if the repo is connected.
+
+### Option B — Vercel CLI
+
+```bash
+npx vercel link --yes --project agrisas --scope abdulrahman-sadiqs-projects-277346a1
+npx vercel --prod
+```
+
+## 4. Verify
+
+1. Open https://agrisas.vercel.app/api/auth/session — should return JSON, not 500.
+2. Sign in: `admin@greenplateau.ng` / `password123`
+
+## Demo logins (after seed)
+
+| Role | Email |
+|------|--------|
+| Admin | admin@greenplateau.ng |
+| Farm Manager | amina@greenplateau.ng |
+| Staff | ibrahim@greenplateau.ng |
+| Viewer | fatima@greenplateau.ng |
+
+Password: `password123`

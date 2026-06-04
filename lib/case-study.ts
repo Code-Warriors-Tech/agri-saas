@@ -1,4 +1,4 @@
-/** Nigeria-focused demo / case study defaults for Rampart Power */
+/** Nigeria-focused demo / case study defaults for AgriSaaS */
 
 export const CASE_STUDY = {
   country: "Nigeria",

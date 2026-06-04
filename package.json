@@ -1,7 +1,7 @@
 {
   "name": "rampart-power-agri-saas",
   "version": "1.0.0",
-  "description": "Rampart Power - Agricultural SaaS Platform for farm management",
+  "description": "AgriSaaS - Farm Operations Platform for agricultural management",
   "private": true,
   "scripts": {
     "dev": "next dev",

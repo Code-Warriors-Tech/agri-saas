@@ -4,8 +4,11 @@ import "./globals.css";
 import { AppShell } from "../components/AppShell";
 
 export const metadata: Metadata = {
-  title: "Rampart Power | Agricultural SaaS",
+  title: "AgriSaaS | Farm Operations Platform",
   description: "Cloud-based farm management for Nigerian agribusiness — crops, inventory, analytics, and team operations",
+  icons: {
+    icon: "/agrisaas-logo.png",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AuthBrand } from "../../components/AuthBrand";
 import { LoginForm } from "../../components/LoginForm";
+import { hasGoogleOAuth } from "../../lib/auth";
 
 export default function LoginPage() {
   return (
@@ -12,7 +13,7 @@ export default function LoginPage() {
         <p>Access farms, crops, inventory, analytics, and team workflows from one place.</p>
       </div>
 
-      <LoginForm />
+      <LoginForm showGoogleOAuth={hasGoogleOAuth} />
 
       <div className="demo-roles">
         <h3>Role-based demo accounts</h3>
@@ -34,7 +35,7 @@ export default function LoginPage() {
       </div>
 
       <p className="auth-switch">
-        New to Rampart Power? <Link href="/signup">Create an account</Link>
+        New to AgriSaaS? <Link href="/signup">Create an account</Link>
       </p>
     </section>
   );
