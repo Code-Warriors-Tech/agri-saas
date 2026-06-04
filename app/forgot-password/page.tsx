@@ -15,21 +15,22 @@ export default function ForgotPasswordPage() {
 
       <p className="form-hint">Password reset by email is not enabled yet. Contact your workspace administrator.</p>
 
-      <form
-        className="auth-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-        }}
-      >
+      <form className="auth-form">
         <label>
           Email address
           <span className="auth-input">
             <FiMail aria-hidden="true" />
-            <input type="email" name="email" autoComplete="email" placeholder="you@farm.com" required />
+            <input
+              type="email"
+              name="email"
+              autoComplete="email"
+              placeholder="you@farm.com"
+              disabled
+            />
           </span>
         </label>
 
-        <Button className="auth-submit" variant="primary" type="submit" fullWidth>
+        <Button className="auth-submit" variant="primary" type="button" fullWidth disabled>
           Send reset link
         </Button>
       </form>
