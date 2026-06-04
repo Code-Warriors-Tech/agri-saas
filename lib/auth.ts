@@ -1,5 +1,7 @@
 import { UserRole } from '@prisma/client';
 import { FREE_PLAN_MAX_USERS } from './invitations';
+import { checkRateLimit } from './rate-limit';
+import { generateSecureToken } from './security';
 import bcrypt from 'bcryptjs';
 import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
@@ -10,6 +12,8 @@ import { prisma } from './prisma';
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 export const hasGoogleOAuth = Boolean(googleClientId && googleClientSecret);
+
+const allowGoogleSignup = process.env.ALLOW_GOOGLE_SIGNUP === 'true';
 
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma) as NextAuthOptions['adapter'],
@@ -25,14 +29,19 @@ export const authOptions: NextAuthOptions = {
     CredentialsProvider({
       name: 'credentials',
       credentials: {
-        email: { label: 'Email address', type: 'text' },
-        password: { label: 'Password', type: 'text' },
+        email: { label: 'Email address', type: 'email' },
+        password: { label: 'Password', type: 'password' },
       },
       async authorize(credentials) {
         const email = credentials?.email?.trim().toLowerCase();
         const password = credentials?.password;
 
         if (!email || !password) {
+          return null;
+        }
+
+        const loginLimit = checkRateLimit(`login:${email}`, 10, 15 * 60 * 1000);
+        if (!loginLimit.allowed) {
           return null;
         }
 
@@ -68,6 +77,7 @@ export const authOptions: NextAuthOptions = {
   ],
   session: {
     strategy: 'jwt',
+    maxAge: 24 * 60 * 60,
   },
   callbacks: {
     async jwt({ token, user }) {
@@ -77,24 +87,52 @@ export const authOptions: NextAuthOptions = {
         token.organizationId = user.organizationId;
         token.organization = user.organization;
       }
+
+      if (token.id) {
+        const dbUser = await prisma.user.findUnique({
+          where: { id: token.id as string },
+          include: {
+            organization: {
+              select: { id: true, name: true, slug: true, plan: true },
+            },
+          },
+        });
+
+        if (!dbUser) {
+          return token;
+        }
+
+        token.role = dbUser.role;
+        token.organizationId = dbUser.organizationId;
+        token.organization = dbUser.organization;
+      }
+
       return token;
     },
     async session({ session, token }) {
+      if (!token.id) {
+        return session;
+      }
+
       if (session.user) {
         session.user.id = token.id as string;
         session.user.role = token.role as UserRole;
-        session.user.organizationId = token.organizationId as string;
+        session.user.organizationId = token.organizationId as string | null;
         session.user.organization = token.organization as typeof session.user.organization;
       }
       return session;
     },
     async signIn({ user, account }) {
       if (account?.provider === 'google') {
-        let existingUser = await prisma.user.findUnique({
+        const existingUser = await prisma.user.findUnique({
           where: { email: user.email! },
         });
 
         if (!existingUser) {
+          if (!allowGoogleSignup) {
+            return false;
+          }
+
           const defaultOrg = await prisma.organization.create({
             data: {
               name: `${user.name}'s Farm`,
@@ -105,7 +143,7 @@ export const authOptions: NextAuthOptions = {
             },
           });
 
-          existingUser = await prisma.user.create({
+          await prisma.user.create({
             data: {
               email: user.email!,
               name: user.name || 'User',
@@ -198,7 +236,7 @@ export async function inviteUserToOrganization(
   email: string,
   role: UserRole
 ) {
-  const token = `${Date.now()}-${Math.random().toString(36).substring(2, 15)}`;
+  const token = generateSecureToken(32);
   const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
   return prisma.organizationInvitation.create({
@@ -231,7 +269,7 @@ export async function acceptInvitation(token: string, userId: string) {
     where: { id: userId },
   });
 
-  if (!user || user.email !== invitation.email) {
+  if (!user || user.email.toLowerCase() !== invitation.email.toLowerCase()) {
     throw new Error('Invitation email does not match user email');
   }
 

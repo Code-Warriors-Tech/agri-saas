@@ -2,7 +2,12 @@ import { Prisma, UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { isInvitationExpired } from "../../../../lib/invitations";
+import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { prisma } from "../../../../lib/prisma";
+import { validatePassword } from "../../../../lib/security";
+
+const GENERIC_AUTH_ERROR =
+  "Unable to create an account with these details. If you already have an account, sign in instead.";
 
 function signupErrorMessage(error: unknown) {
   if (error instanceof Prisma.PrismaClientInitializationError) {
@@ -32,6 +37,18 @@ export async function POST(request: Request) {
     const password = body.password;
     const inviteToken = body.inviteToken?.trim();
 
+    const rateLimited = enforceRateLimit(request, "signup", 5, 60 * 60 * 1000);
+    if (rateLimited) {
+      return rateLimited;
+    }
+
+    if (email) {
+      const emailLimited = enforceRateLimit(request, `signup-email:${email}`, 3, 60 * 60 * 1000);
+      if (emailLimited) {
+        return emailLimited;
+      }
+    }
+
     if (!name || !email || !password) {
       return NextResponse.json({ error: "Name, email, and password are required." }, { status: 400 });
     }
@@ -40,26 +57,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Organization name is required." }, { status: 400 });
     }
 
-    if (password.length < 6) {
-      return NextResponse.json(
-        { error: "Password must be at least 6 characters." },
-        { status: 400 }
-      );
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      return NextResponse.json({ error: passwordError }, { status: 400 });
     }
 
-    // Check if user already exists
     const existingUser = await prisma.user.findUnique({
       where: { email },
     });
 
     if (existingUser) {
-      return NextResponse.json(
-        { error: "An account with this email already exists." },
-        { status: 409 }
-      );
+      return NextResponse.json({ error: GENERIC_AUTH_ERROR }, { status: 400 });
     }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, 12);
 
     if (inviteToken) {
       const invitation = await prisma.organizationInvitation.findUnique({
@@ -171,7 +182,6 @@ export async function POST(request: Request) {
       return { user: createdUser, org: createdOrg };
     });
 
-    // Return user data (excluding password)
     return NextResponse.json(
       {
         user: {

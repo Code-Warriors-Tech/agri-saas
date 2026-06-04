@@ -1,10 +1,17 @@
 import { NextResponse } from "next/server";
 import { formatInviteRole, isInvitationExpired } from "../../../../lib/invitations";
+import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { prisma } from "../../../../lib/prisma";
+import { maskEmail } from "../../../../lib/security";
 
 type RouteContext = { params: { token: string } };
 
-export async function GET(_request: Request, { params }: RouteContext) {
+export async function GET(request: Request, { params }: RouteContext) {
+  const rateLimited = enforceRateLimit(request, "invitation-preview", 30, 60 * 60 * 1000);
+  if (rateLimited) {
+    return rateLimited;
+  }
+
   try {
     const invitation = await prisma.organizationInvitation.findUnique({
       where: { token: params.token },
@@ -22,7 +29,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
     }
 
     return NextResponse.json({
-      email: invitation.email,
+      maskedEmail: maskEmail(invitation.email),
       role: invitation.role,
       roleLabel: formatInviteRole(invitation.role),
       organizationName: invitation.organization.name,

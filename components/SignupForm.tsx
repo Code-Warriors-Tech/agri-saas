@@ -3,12 +3,13 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { FiBriefcase, FiLock, FiMail, FiUser } from "react-icons/fi";
+import { validatePassword } from "../lib/password-policy";
 import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
 import { GoogleSignInButton } from "./GoogleSignInButton";
 
 type InvitePreview = {
-  email: string;
+  maskedEmail: string;
   roleLabel: string;
   organizationName: string;
 };
@@ -22,7 +23,6 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [invitePreview, setInvitePreview] = useState<InvitePreview | null>(null);
   const [inviteLoading, setInviteLoading] = useState(!!inviteToken);
-  const [lockedEmail, setLockedEmail] = useState("");
 
   useEffect(() => {
     if (!inviteToken) {
@@ -33,12 +33,11 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
     fetch(`/api/invitations/${encodeURIComponent(inviteToken)}`)
       .then((res) => res.json())
       .then((data: InvitePreview & { error?: string }) => {
-        if (data.error || !data.email) {
+        if (data.error || !data.maskedEmail) {
           setError(data.error ?? "Invalid invitation link.");
           return;
         }
         setInvitePreview(data);
-        setLockedEmail(data.email);
       })
       .catch(() => setError("Unable to load invitation."))
       .finally(() => setInviteLoading(false));
@@ -52,11 +51,12 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
     const formData = new FormData(event.currentTarget);
     const name = String(formData.get("name") ?? "");
     const organizationName = String(formData.get("organization") ?? "");
-    const email = String(formData.get("email") ?? lockedEmail);
+    const email = String(formData.get("email") ?? "");
     const password = String(formData.get("password") ?? "");
 
-    if (!name.trim() || !email.trim() || password.length < 6) {
-      setError("Complete all fields and use a password with at least 6 characters.");
+    const passwordError = validatePassword(password);
+    if (!name.trim() || !email.trim() || passwordError) {
+      setError(passwordError ?? "Complete all required fields.");
       setIsSubmitting(false);
       return;
     }
@@ -92,20 +92,19 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
         <div className="invite-accept-banner">
           <strong>Team invitation</strong>
           <p>
-            Join <em>{invitePreview.organizationName}</em> as {invitePreview.roleLabel}. Use{" "}
-            <strong>{invitePreview.email}</strong> when creating your account.
+            Join <em>{invitePreview.organizationName}</em> as {invitePreview.roleLabel}. Sign up with
+            the invited email ({invitePreview.maskedEmail}).
           </p>
         </div>
       ) : null}
 
       {showGoogleOAuth && !inviteToken ? (
         <>
-          <GoogleSignInButton label="Sign up with Google" />
-          <div className="auth-divider" role="presentation">
-            or register with email
-          </div>
+          <GoogleSignInButton />
+          <p className="auth-divider">or sign up with email</p>
         </>
       ) : null}
+
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="auth-form-grid">
           <label>
@@ -125,37 +124,42 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
                   type="text"
                   name="organization"
                   autoComplete="organization"
-                  placeholder="Your farm or company"
+                  placeholder="Farm or company name"
                   required
                 />
               </span>
             </label>
           ) : null}
+
+          <label>
+            Email address
+            <span className="auth-input">
+              <FiMail aria-hidden="true" />
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                placeholder="you@farm.com"
+                required
+              />
+            </span>
+          </label>
+
+          <label>
+            Password
+            <span className="auth-input">
+              <FiLock aria-hidden="true" />
+              <input
+                type="password"
+                name="password"
+                autoComplete="new-password"
+                placeholder="Min. 12 chars, upper, lower, number"
+                required
+                minLength={12}
+              />
+            </span>
+          </label>
         </div>
-
-        <label>
-          Email address
-          <span className="auth-input">
-            <FiMail aria-hidden="true" />
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              placeholder="you@farm.com"
-              defaultValue={lockedEmail}
-              readOnly={!!lockedEmail}
-              required
-            />
-          </span>
-        </label>
-
-        <label>
-          Password
-          <span className="auth-input">
-            <FiLock aria-hidden="true" />
-            <input type="password" name="password" autoComplete="new-password" placeholder="Create password" required />
-          </span>
-        </label>
 
         <label className="auth-check auth-terms">
           <input type="checkbox" name="terms" required />
@@ -164,7 +168,7 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
 
         {error ? <p className="form-error">{error}</p> : null}
 
-        <Button className="auth-submit" variant="primary" type="submit" disabled={isSubmitting} fullWidth>
+        <Button className="auth-submit" variant="primary" type="submit" fullWidth disabled={isSubmitting}>
           {isSubmitting ? "Creating account..." : inviteToken ? "Join workspace" : "Create account"}
         </Button>
       </form>

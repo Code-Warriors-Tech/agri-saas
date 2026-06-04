@@ -130,9 +130,7 @@ export async function POST(request: Request) {
     const message = normalizeMessage(latestMessage?.content);
 
     if (auth.error) {
-      return NextResponse.json({
-        reply: getAssistantReply(message, [], [], []),
-      });
+      return auth.error;
     }
 
     const { farms, crops, livestock } = await loadFarmContext(auth.user!);

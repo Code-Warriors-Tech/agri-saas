@@ -1,8 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "../../../lib/prisma";
 import { requireAuth, requirePermission } from "../../../lib/api-auth";
-
-const VALID_PLANS = ["free", "pro", "enterprise"];
+import { isSelfServicePlan } from "../../../lib/security";
+import { prisma } from "../../../lib/prisma";
 
 export async function GET() {
   try {
@@ -10,20 +9,31 @@ export async function GET() {
     if (auth.error) {
       return auth.error;
     }
-    const session = { user: auth.user! };
 
     const subscriptions = await prisma.subscription.findMany({
-      where: { userId: session.user.id, status: "active" },
+      where: { userId: auth.user!.id, status: "active" },
       orderBy: { createdAt: "desc" },
       take: 1,
     });
 
-    return NextResponse.json({ subscription: subscriptions[0] ?? null });
+    const subscription = subscriptions[0] ?? null;
+    const orgPlan =
+      auth.user!.organizationId != null
+        ? (
+            await prisma.organization.findUnique({
+              where: { id: auth.user!.organizationId },
+              select: { plan: true },
+            })
+          )?.plan ?? "free"
+        : subscription?.plan ?? "free";
+
+    return NextResponse.json({
+      subscription,
+      effectivePlan: orgPlan,
+      billingEnabled: false,
+    });
   } catch {
-    return NextResponse.json(
-      { error: "Unable to fetch subscription." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: "Unable to fetch subscription." }, { status: 500 });
   }
 }
 
@@ -33,7 +43,6 @@ export async function POST(request: Request) {
     if (auth.error) {
       return auth.error;
     }
-    const session = { user: auth.user! };
 
     const body = (await request.json()) as { plan?: string };
     const plan = body.plan?.trim().toLowerCase();
@@ -42,26 +51,44 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Plan is required." }, { status: 400 });
     }
 
-    if (!VALID_PLANS.includes(plan)) {
-      return NextResponse.json({ error: "Invalid plan." }, { status: 400 });
+    if (!isSelfServicePlan(plan)) {
+      return NextResponse.json(
+        {
+          error:
+            "Paid plans are not available for self-service checkout yet. Contact support to upgrade to Pro or Enterprise.",
+        },
+        { status: 402 }
+      );
     }
 
     await prisma.subscription.updateMany({
-      where: { userId: session.user.id, status: "active" },
+      where: { userId: auth.user!.id, status: "active" },
       data: { status: "cancelled" },
     });
 
     const subscription = await prisma.subscription.create({
       data: {
-        plan,
+        plan: "free",
         status: "active",
-        userId: session.user.id,
+        userId: auth.user!.id,
+        organizationId: auth.user!.organizationId,
       },
     });
 
+    if (auth.user!.organizationId) {
+      await prisma.organization.update({
+        where: { id: auth.user!.organizationId },
+        data: {
+          plan: "free",
+          maxUsers: 10,
+          maxFarms: 3,
+        },
+      });
+    }
+
     return NextResponse.json({
       success: true,
-      message: `Subscription updated to ${plan}.`,
+      message: "Workspace is on the Free plan.",
       subscription: {
         id: subscription.id,
         plan: subscription.plan,
@@ -71,7 +98,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json(
       { success: false, error: "Unable to update subscription." },
-      { status: 400 }
+      { status: 500 }
     );
   }
 }

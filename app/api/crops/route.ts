@@ -45,7 +45,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const auth = await requirePermission("canManageCrops");
+    const auth = await requirePermission("canRegisterCrops");
     if (auth.error) {
       return auth.error;
     }

@@ -154,16 +154,20 @@ export function mapLivestockDetail(
 
 export function mapEquipmentRow(
   equipment: {
+    id: string;
     name: string;
     type: string;
     status: string;
     condition: string;
     nextMaintenance: Date | null;
+    farm?: { name: string } | null;
   }
 ) {
   return {
+    id: equipment.id,
     name: equipment.name,
     type: equipment.type,
+    farm: equipment.farm?.name ?? "—",
     status: equipment.status.replace(/_/g, " "),
     condition: equipment.condition,
     service: formatDate(equipment.nextMaintenance),

@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
-import { getServerSession } from "next-auth/next";
-import { authOptions } from "../../../lib/auth";
-import { prisma } from "../../../lib/prisma";
 import { NotificationType } from "@prisma/client";
+import { requireAuth } from "../../../lib/api-auth";
+import { prisma } from "../../../lib/prisma";
 
 export async function GET(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAuth();
+    if (auth.error) {
+      return auth.error;
     }
 
     const { searchParams } = new URL(request.url);
@@ -16,7 +15,7 @@ export async function GET(request: Request) {
 
     const notifications = await prisma.notification.findMany({
       where: {
-        userId: session.user.id,
+        userId: auth.user!.id,
         ...(unreadOnly ? { read: false } : {}),
       },
       orderBy: { createdAt: "desc" },
@@ -33,9 +32,9 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAuth();
+    if (auth.error) {
+      return auth.error;
     }
 
     const body = (await request.json()) as {
@@ -77,7 +76,7 @@ export async function POST(request: Request) {
         title,
         message,
         type,
-        userId: session.user.id,
+        userId: auth.user!.id,
         metadata: isPreferenceUpdate
           ? {
               irrigation: body.irrigation,

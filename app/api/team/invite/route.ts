@@ -2,11 +2,17 @@ import { UserRole } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { inviteUserToOrganization } from "../../../../lib/auth";
 import { requirePermission } from "../../../../lib/api-auth";
+import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { buildInviteUrl, ensureFreePlanSeatLimit } from "../../../../lib/invitations";
 import { prisma } from "../../../../lib/prisma";
 import { canAssignRole, isValidWorkforceRole } from "../../../../lib/team";
 
 export async function POST(request: Request) {
+  const rateLimited = enforceRateLimit(request, "team-invite", 20, 60 * 60 * 1000);
+  if (rateLimited) {
+    return rateLimited;
+  }
+
   const auth = await requirePermission("canManageUsers");
   if (auth.error) {
     return auth.error;
@@ -85,7 +91,6 @@ export async function POST(request: Request) {
           id: invitation.id,
           email: invitation.email,
           role: invitation.role,
-          token: invitation.token,
           expiresAt: invitation.expiresAt.toISOString(),
           inviteUrl,
         },

@@ -9,7 +9,7 @@ export const WORKFORCE_ROLES: UserRole[] = [
 
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   ADMIN: "Full platform access — manage team, farms, billing, and settings.",
-  FARM_MANAGER: "Manage farm operations, crops, inventory, tasks, and analytics.",
+  FARM_MANAGER: "Manage farm operations, livestock, inventory, and tasks; view crops and equipment.",
   STAFF: "Operational input — complete assigned tasks and log field activities.",
   VIEWER: "Read-only access to dashboards and reports.",
 };
