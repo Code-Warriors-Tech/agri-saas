@@ -1,46 +1,11 @@
 import { UserRole } from '@prisma/client';
+import { FREE_PLAN_MAX_USERS } from './invitations';
 import bcrypt from 'bcryptjs';
 import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { prisma } from './prisma';
-
-function getDemoRoleForEmail(email: string): UserRole {
-  if (email.startsWith('admin@') || email.startsWith('demo@')) {
-    return UserRole.ADMIN;
-  }
-  if (email.startsWith('amina@')) {
-    return UserRole.FARM_MANAGER;
-  }
-  if (email.startsWith('ibrahim@')) {
-    return UserRole.STAFF;
-  }
-  if (email.startsWith('fatima@') || email.startsWith('avery@')) {
-    return UserRole.VIEWER;
-  }
-  return UserRole.ADMIN;
-}
-
-export function getDemoAuthUser(emailInput?: string | null) {
-  const email = emailInput?.trim().toLowerCase() || 'demo@rampartpower.ng';
-  const name = email.split('@')[0]?.replace(/[._-]+/g, ' ') || 'Demo User';
-
-  return {
-    id: `demo-${email.replace(/[^a-z0-9]+/g, '-')}`,
-    email,
-    name: name.replace(/\b\w/g, (letter) => letter.toUpperCase()),
-    image: null,
-    role: getDemoRoleForEmail(email),
-    organizationId: 'demo-organization',
-    organization: {
-      id: 'demo-organization',
-      name: 'Nigeria Demo Farm Workspace',
-      slug: 'nigeria-demo-farm',
-      plan: 'pro',
-    },
-  };
-}
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
@@ -77,27 +42,27 @@ export const authOptions: NextAuthOptions = {
             include: { organization: true },
           });
 
-          if (user?.password) {
-            const passwordValid = await bcrypt.compare(password, user.password);
-            if (!passwordValid) {
-              return null;
-            }
-
-            return {
-              id: user.id,
-              email: user.email,
-              name: user.name,
-              image: user.image,
-              role: user.role,
-              organizationId: user.organizationId,
-              organization: user.organization,
-            };
+          if (!user?.password) {
+            return null;
           }
-        } catch {
-          // Fall through to demo identity when the database is unavailable.
-        }
 
-        return getDemoAuthUser(email);
+          const passwordValid = await bcrypt.compare(password, user.password);
+          if (!passwordValid) {
+            return null;
+          }
+
+          return {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            image: user.image,
+            role: user.role,
+            organizationId: user.organizationId,
+            organization: user.organization,
+          };
+        } catch {
+          return null;
+        }
       },
     }),
   ],
@@ -135,7 +100,7 @@ export const authOptions: NextAuthOptions = {
               name: `${user.name}'s Farm`,
               slug: `${user.name?.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`,
               plan: 'free',
-              maxUsers: 1,
+              maxUsers: FREE_PLAN_MAX_USERS,
               maxFarms: 3,
             },
           });
@@ -191,7 +156,7 @@ export async function createOrganizationForUser(
       name: organizationName,
       slug,
       plan: 'free',
-      maxUsers: 1,
+      maxUsers: FREE_PLAN_MAX_USERS,
       maxFarms: 3,
     },
   });

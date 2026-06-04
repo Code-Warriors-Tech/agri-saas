@@ -46,7 +46,16 @@ npm run db:seed
 
 **Signup returns 500?** Usually the Neon schema was never applied. Each Vercel deploy runs `prisma db push` during build (see `vercel-build` in `package.json`). You can also run `npm run db:push` locally, then redeploy.
 
-Use Neon’s **pooled** connection string for `DATABASE_URL` on Vercel. For local `db:push`, if the pooler fails, use the **direct** (non-pooler) host from the Neon dashboard.
+Use Neon’s **pooled** connection string for `DATABASE_URL` on Vercel. Add **`DIRECT_URL`** in local `.env` (non-pooler host) for `npm run db:push`.
+
+### P1001 / "Can't reach database server" locally
+
+Often caused by **VPN** (ProtonVPN, etc.) or a **cold** Neon compute:
+
+1. Disconnect VPN and run `npm run db:push` again
+2. Wake the DB: Neon Console → SQL Editor → `SELECT 1`
+3. Ensure `.env` has both `DATABASE_URL` (pooler) and `DIRECT_URL` (direct)
+4. Or sync schema from the cloud: `npm run db:push:remote` (runs `prisma db push` on Vercel’s network during deploy)
 
 ## 2. Vercel environment variables
 

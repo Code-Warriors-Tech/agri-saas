@@ -1,7 +1,7 @@
-import { Prisma } from "@prisma/client";
-import { UserRole } from "@prisma/client";
+import { Prisma, UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
+import { isInvitationExpired } from "../../../../lib/invitations";
 import { prisma } from "../../../../lib/prisma";
 
 function signupErrorMessage(error: unknown) {
@@ -23,19 +23,21 @@ export async function POST(request: Request) {
       organization?: string;
       email?: string;
       password?: string;
+      inviteToken?: string;
     };
 
     const name = body.name?.trim();
     const organization = body.organization?.trim();
     const email = body.email?.trim().toLowerCase();
     const password = body.password;
+    const inviteToken = body.inviteToken?.trim();
 
-    // Validation
-    if (!name || !organization || !email || !password) {
-      return NextResponse.json(
-        { error: "All fields are required." },
-        { status: 400 }
-      );
+    if (!name || !email || !password) {
+      return NextResponse.json({ error: "Name, email, and password are required." }, { status: 400 });
+    }
+
+    if (!inviteToken && !organization) {
+      return NextResponse.json({ error: "Organization name is required." }, { status: 400 });
     }
 
     if (password.length < 6) {
@@ -57,10 +59,81 @@ export async function POST(request: Request) {
       );
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const slugBase = organization
+    if (inviteToken) {
+      const invitation = await prisma.organizationInvitation.findUnique({
+        where: { token: inviteToken },
+        include: { organization: true },
+      });
+
+      if (!invitation || invitation.status !== "pending") {
+        return NextResponse.json({ error: "Invalid or already used invitation." }, { status: 400 });
+      }
+
+      if (isInvitationExpired(invitation.expiresAt)) {
+        return NextResponse.json({ error: "This invitation has expired." }, { status: 410 });
+      }
+
+      if (email !== invitation.email.toLowerCase()) {
+        return NextResponse.json(
+          { error: "Use the same email address that received the invitation." },
+          { status: 400 }
+        );
+      }
+
+      const memberCount = await prisma.user.count({
+        where: { organizationId: invitation.organizationId },
+      });
+
+      if (memberCount >= invitation.organization.maxUsers) {
+        return NextResponse.json({ error: "This workspace has reached its user limit." }, { status: 400 });
+      }
+
+      const { user, org } = await prisma.$transaction(async (tx) => {
+        const createdUser = await tx.user.create({
+          data: {
+            email,
+            password: hashedPassword,
+            name,
+            role: invitation.role,
+            organizationId: invitation.organizationId,
+          },
+        });
+
+        await tx.organizationInvitation.update({
+          where: { id: invitation.id },
+          data: { status: "accepted" },
+        });
+
+        await tx.subscription.create({
+          data: {
+            plan: invitation.organization.plan,
+            status: "active",
+            userId: createdUser.id,
+            organizationId: invitation.organizationId,
+          },
+        });
+
+        return { user: createdUser, org: invitation.organization };
+      });
+
+      return NextResponse.json(
+        {
+          user: {
+            id: user.id,
+            email: user.email,
+            name: user.name,
+            organization: org,
+            organizationId: org.id,
+            role: user.role,
+          },
+        },
+        { status: 201 }
+      );
+    }
+
+    const slugBase = organization!
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-|-$/g, "");
@@ -68,10 +141,10 @@ export async function POST(request: Request) {
     const { user, org } = await prisma.$transaction(async (tx) => {
       const createdOrg = await tx.organization.create({
         data: {
-          name: organization,
+          name: organization!,
           slug: `${slugBase || "farm"}-${Date.now()}`,
           plan: "free",
-          maxUsers: 1,
+          maxUsers: 10,
           maxFarms: 3,
         },
       });

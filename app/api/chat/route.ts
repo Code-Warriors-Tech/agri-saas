@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
-import { getSampleFarms, getSampleCrops } from "../../../lib/demo-data";
+import { requireAuth } from "../../../lib/api-auth";
+import { formatLivestockSpecies } from "../../../lib/livestock";
+import { prisma } from "../../../lib/prisma";
+import { farmIdsForUser } from "../../../lib/scope";
 
 type ChatMessage = {
   role?: string;
@@ -10,53 +13,136 @@ function normalizeMessage(value: unknown) {
   return typeof value === "string" ? value.trim().toLowerCase() : "";
 }
 
-function getAssistantReply(message: string) {
-  const farms = getSampleFarms();
-  const crops = getSampleCrops();
-  const attentionFarms = farms.filter((farm: { status: string }) => farm.status.toLowerCase() !== "healthy");
+async function loadFarmContext(user: { id: string; organizationId: string | null }) {
+  const farmIds = await farmIdsForUser(prisma, user);
+  if (farmIds.length === 0) {
+    return {
+      farms: [] as { name: string; region: string; status: string; crops: { name: string }[] }[],
+      crops: [] as { name: string; farmCrops: { name: string }[] }[],
+      livestock: [] as { label: string; species: string; headCount: number; healthStatus: string; farm: { name: string } }[],
+    };
+  }
+
+  const [farms, crops, livestock] = await Promise.all([
+    prisma.farm.findMany({
+      where: { id: { in: farmIds } },
+      include: { crops: { select: { name: true } } },
+      take: 10,
+    }),
+    prisma.crop.findMany({
+      where: { farmCrops: { some: { id: { in: farmIds } } } },
+      include: { farmCrops: { select: { name: true } } },
+      take: 10,
+    }),
+    prisma.livestock.findMany({
+      where: { farmId: { in: farmIds } },
+      include: { farm: { select: { name: true } } },
+      take: 10,
+    }),
+  ]);
+
+  return { farms, crops, livestock };
+}
+
+function getAssistantReply(
+  message: string,
+  farms: { name: string; region: string; status: string; crops: { name: string }[] }[],
+  crops: { name: string; farmCrops: { name: string }[] }[],
+  livestock: { label: string; species: string; headCount: number; healthStatus: string; farm: { name: string } }[]
+) {
+  const attentionFarms = farms.filter((farm) => farm.status.toLowerCase() !== "active" && farm.status.toLowerCase() !== "healthy");
 
   if (!message) {
     return "Ask me about farm status, crop actions, subscriptions, or where to find something in AgriSaaS.";
   }
 
+  if (farms.length === 0) {
+    return "You have no farms yet. Add a farm under Farms, then connect crops and inventory.";
+  }
+
   if (message.includes("attention") || message.includes("issue") || message.includes("status") || message.includes("irrigation")) {
     if (attentionFarms.length === 0) {
-      return "All farms are marked healthy. Keep monitoring moisture, irrigation, and upcoming harvest work from the Farms and Crops pages.";
+      return "All farms look healthy. Monitor moisture and tasks from the Farms and Crops pages.";
     }
 
-    const summary = attentionFarms.map((farm: { name: string; region: string; status: string }) => `${farm.name} in ${farm.region}: ${farm.status}`).join("; ");
-    return `These farms need attention: ${summary}. Start with the Farms page, then check crop-level next actions for the affected fields.`;
+    const summary = attentionFarms
+      .map((farm) => `${farm.name} in ${farm.region}: ${farm.status}`)
+      .join("; ");
+    return `These farms need attention: ${summary}.`;
   }
 
   if (message.includes("crop") || message.includes("action") || message.includes("task") || message.includes("harvest")) {
-    const summary = crops.map((crop: { name: string; farm: string; nextAction: string }) => `${crop.name} at ${crop.farm}: ${crop.nextAction}`).join("; ");
-    return `Current crop actions are: ${summary}. Use the Crops page to review acreage and prioritize work by farm.`;
+    if (crops.length === 0) {
+      return "No crops are linked to your farms yet. Add crops from the Crops page.";
+    }
+
+    const summary = crops
+      .map((crop) => `${crop.name} at ${crop.farmCrops[0]?.name ?? "unassigned farm"}`)
+      .join("; ");
+    return `Crops on your account: ${summary}.`;
   }
 
   if (message.includes("farm") || message.includes("location") || message.includes("region")) {
-    const summary = farms.map((farm: { name: string; region: string; crops: string[]; status: string }) => `${farm.name} (${farm.region}, ${farm.crops.length} crops, ${farm.status})`).join("; ");
-    return `You have ${farms.length} farms in AgriSaaS: ${summary}.`;
+    const summary = farms
+      .map((farm) => `${farm.name} (${farm.region}, ${farm.crops.length} crops, ${farm.status})`)
+      .join("; ");
+    return `You have ${farms.length} farm(s): ${summary}.`;
+  }
+
+  if (
+    message.includes("livestock") ||
+    message.includes("cattle") ||
+    message.includes("herd") ||
+    message.includes("animal") ||
+    message.includes("poultry")
+  ) {
+    if (livestock.length === 0) {
+      return "No livestock registered yet. Add herds under Livestock or on a farm detail page.";
+    }
+
+    const needsCare = livestock.filter(
+      (item) => item.healthStatus === "CRITICAL" || item.healthStatus === "TREATMENT"
+    );
+    const summary = livestock
+      .map(
+        (item) =>
+          `${item.label} (${formatLivestockSpecies(item.species)}, ${item.headCount} head, ${item.farm.name})`
+      )
+      .join("; ");
+    if (needsCare.length > 0 && (message.includes("attention") || message.includes("health"))) {
+      return `${needsCare.length} group(s) need care. All livestock: ${summary}.`;
+    }
+    return `Livestock on your farms: ${summary}.`;
   }
 
   if (message.includes("subscription") || message.includes("billing") || message.includes("plan") || message.includes("premium")) {
-    return "Your current subscription is Premium. Go to Settings, then Manage subscription to update billing or plan details.";
+    return "Open Settings or Subscription to view and update your workspace plan.";
   }
 
-  if (message.includes("help") || message.includes("support") || message.includes("contact")) {
-    return "I can help with farm status, crop actions, navigation, and subscription questions. For account-specific support, use Settings to manage subscription details.";
-  }
-
-  return "I can help with farms, crops, operational tasks, and subscription questions. Try asking which farms need attention or what crop actions are due.";
+  return "I can help with farms, crops, livestock, tasks, and subscriptions. Try asking which farms need attention.";
 }
 
 export async function POST(request: Request) {
   try {
+    const auth = await requireAuth();
     const body = (await request.json()) as { messages?: ChatMessage[] };
     const latestMessage = body.messages?.filter((message) => message.role === "user").at(-1);
-    const reply = getAssistantReply(normalizeMessage(latestMessage?.content));
+    const message = normalizeMessage(latestMessage?.content);
+
+    if (auth.error) {
+      return NextResponse.json({
+        reply: getAssistantReply(message, [], [], []),
+      });
+    }
+
+    const { farms, crops, livestock } = await loadFarmContext(auth.user!);
+    const reply = getAssistantReply(message, farms, crops, livestock);
 
     return NextResponse.json({ reply });
   } catch {
-    return NextResponse.json({ reply: getAssistantReply("") }, { status: 400 });
+    return NextResponse.json(
+      { reply: "I could not reach your farm data right now. Try again in a moment." },
+      { status: 500 }
+    );
   }
 }

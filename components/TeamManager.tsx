@@ -1,11 +1,12 @@
 "use client";
 
 import { UserRole } from "@prisma/client";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { FiMail, FiUserPlus, FiUsers } from "react-icons/fi";
+import { useCallback, useEffect, useState } from "react";
+import { FiUsers } from "react-icons/fi";
 import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
 import { DataList } from "./DataList";
+import { InviteTeamMember } from "./InviteTeamMember";
 import { ROLE_DESCRIPTIONS, WORKFORCE_ROLES } from "../lib/team";
 import { formatRole, canAccess } from "../lib/permissions";
 
@@ -46,9 +47,6 @@ export function TeamManager() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<UserRole>(UserRole.STAFF);
-  const [isInviting, setIsInviting] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const loadTeam = useCallback(async () => {
@@ -78,35 +76,6 @@ export function TeamManager() {
   useEffect(() => {
     loadTeam();
   }, [loadTeam]);
-
-  async function handleInvite(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setMessage("");
-    setError("");
-    setIsInviting(true);
-
-    try {
-      const response = await fetch("/api/team/invite", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: inviteEmail, role: inviteRole }),
-      });
-      const data = (await response.json()) as { message?: string; error?: string };
-
-      if (!response.ok) {
-        throw new Error(data.error ?? "Unable to send invitation.");
-      }
-
-      setMessage(data.message ?? "Invitation sent.");
-      setInviteEmail("");
-      setInviteRole(UserRole.STAFF);
-      await loadTeam();
-    } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Unable to send invitation.");
-    } finally {
-      setIsInviting(false);
-    }
-  }
 
   async function handleRoleChange(memberId: string, role: UserRole) {
     setMessage("");
@@ -202,43 +171,12 @@ export function TeamManager() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="section-header">
-          <div>
-            <h2>Invite team member</h2>
-            <p>Send an email invitation with Admin, Farm Manager, Staff, or Viewer access.</p>
-          </div>
-        </div>
-
-        <form className="team-invite-form" onSubmit={handleInvite}>
-          <label>
-            Email address
-            <span className="auth-input">
-              <FiMail aria-hidden="true" />
-              <input
-                type="email"
-                value={inviteEmail}
-                onChange={(event) => setInviteEmail(event.target.value)}
-                placeholder="ibrahim@greenplateau.ng"
-                required
-              />
-            </span>
-          </label>
-          <label>
-            Role
-            <select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as UserRole)}>
-              {roleOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <Button variant="primary" type="submit" disabled={isInviting || memberCount + inviteCount >= maxUsers}>
-            <FiUserPlus aria-hidden="true" />
-            {isInviting ? "Sending..." : "Send invitation"}
-          </Button>
-        </form>
+      <section className="section" id="invite">
+        <InviteTeamMember
+          seatsUsed={memberCount + inviteCount}
+          maxUsers={maxUsers}
+          onInvited={loadTeam}
+        />
       </section>
 
       <section className="section">

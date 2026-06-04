@@ -6,6 +6,7 @@ A full-stack Next.js / React agriculture SaaS dashboard with a PostgreSQL databa
 
 - 🏭 **Farm Management** - CRUD operations for farms
 - 🌾 **Crop Tracking** - Monitor crops across farms
+- 🐄 **Livestock** - Herds, health status, and care records per farm
 - 🔐 **Authentication** - User signup and login
 - 💳 **Subscriptions** - Billing and subscription management
 - 🔔 **Notifications** - Alerts and updates system
@@ -64,10 +65,6 @@ Open [http://localhost:3000](http://localhost:3000)
 
 After seeding, you can log in with:
 - **Email**: admin@greenplateau.ng
-- **Password**: password123
-
-Or the demo account:
-- **Email**: demo@rampartpower.ng
 - **Password**: password123
 
 ### Role-based access (test each role)

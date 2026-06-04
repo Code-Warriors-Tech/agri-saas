@@ -25,5 +25,6 @@ prisma/migrations
 # Build
 dist
 build
+*.tsbuildinfo
 
 .vercel

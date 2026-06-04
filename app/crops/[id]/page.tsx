@@ -1,111 +1,81 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { Button } from "../../../components/Button";
-import { WorkflowSteps } from "../../../components/WorkflowSteps";
-import { getSampleCrops, getSampleFarms } from "../../../lib/demo-data";
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import type { CropListItem } from "../../../lib/types";
 
-const lifecycleSteps = [
-  "Create crop cycle",
-  "Assign field",
-  "Record activities",
-  "Monitor progress",
-  "Log harvest output",
-];
+export default function CropDetailsPage() {
+  const params = useParams();
+  const id = typeof params.id === "string" ? params.id : "";
+  const [crop, setCrop] = useState<CropListItem | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
 
-type CropDetailsPageProps = {
-  params: {
-    id: string;
-  };
-};
+  useEffect(() => {
+    if (!id) return;
 
-export function generateStaticParams() {
-  return getSampleCrops().map((crop) => ({
-    id: crop.id,
-  }));
-}
+    fetch(`/api/crops/${id}`)
+      .then((res) => res.json())
+      .then((data: { crop?: CropListItem; error?: string }) => {
+        if (!data.crop) {
+          setMissing(true);
+          return;
+        }
+        setCrop(data.crop);
+      })
+      .finally(() => setLoading(false));
+  }, [id]);
 
-function getCropById(id: string) {
-  return getSampleCrops().find((crop) => crop.id === id) ?? null;
-}
-
-export default function CropDetailsPage({ params }: CropDetailsPageProps) {
-  const crop = getCropById(params.id);
-
-  if (!crop) {
-    notFound();
+  if (loading) {
+    return <p className="form-hint">Loading crop…</p>;
   }
 
-  const farm = getSampleFarms().find((item) => item.name === crop.farm) ?? null;
-  const isHealthy = crop.health === "Healthy" || crop.health === "Stable";
+  if (missing || !crop) {
+    return (
+      <div className="empty-state">
+        Crop not found. <Link href="/crops">Back to crops</Link>
+      </div>
+    );
+  }
 
   return (
-    <div>
-      <section className="section farm-detail-hero">
-        <div>
-          <Link className="back-link" href="/crops">
-            Back to crops
-          </Link>
-          <h1>{crop.name}</h1>
-          <p>
-            {crop.area} planted at {crop.farm}.
-          </p>
-        </div>
-        <span className={`status-pill ${isHealthy ? "healthy" : "attention"}`}>
-          {crop.health}
-        </span>
-      </section>
-
+    <div className="page">
       <section className="section">
-        <h2>Lifecycle progress</h2>
-        <WorkflowSteps steps={lifecycleSteps} currentStep={3} />
+        <Link className="back-link" href="/crops">
+          Back to crops
+        </Link>
+        <h1>{crop.name}</h1>
+        <p>
+          {crop.variety} · {crop.farm}
+        </p>
       </section>
 
       <section className="section">
         <div className="detail-grid">
           <div className="detail-card">
-            <span>Variety</span>
-            <strong>{crop.variety}</strong>
-          </div>
-          <div className="detail-card">
             <span>Growth stage</span>
             <strong>{crop.growthStage}</strong>
           </div>
           <div className="detail-card">
-            <span>Planting date</span>
+            <span>Area</span>
+            <strong>{crop.area}</strong>
+          </div>
+          <div className="detail-card">
+            <span>Planted</span>
             <strong>{crop.plantingDate}</strong>
           </div>
           <div className="detail-card">
             <span>Harvest window</span>
             <strong>{crop.harvestWindow}</strong>
           </div>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="section-header">
-          <div>
-            <h2>Field action</h2>
-            <p>Current task and farm context for this crop.</p>
+          <div className="detail-card">
+            <span>Health</span>
+            <strong>{crop.health}</strong>
           </div>
-          {farm ? (
-            <Button variant="table" href={`/farms/${farm.id}`}>
-              View farm
-            </Button>
-          ) : null}
-        </div>
-
-        <div className="crop-action-panel">
-          <div>
-            <span>Next action</span>
+          <div className="detail-card">
+            <span>Notes</span>
             <strong>{crop.nextAction}</strong>
-          </div>
-          <div>
-            <span>Farm status</span>
-            <strong>{farm?.status ?? "Not available"}</strong>
-          </div>
-          <div>
-            <span>Farm manager</span>
-            <strong>{farm?.manager ?? "Unassigned"}</strong>
           </div>
         </div>
       </section>

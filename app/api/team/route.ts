@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requirePermission } from "../../../lib/api-auth";
+import { ensureFreePlanSeatLimit } from "../../../lib/invitations";
 import { prisma } from "../../../lib/prisma";
 import { formatRole } from "../../../lib/permissions";
 
@@ -51,8 +52,10 @@ export async function GET() {
       return NextResponse.json({ error: "Organization not found." }, { status: 404 });
     }
 
+    const maxUsers = await ensureFreePlanSeatLimit(organization);
+
     return NextResponse.json({
-      organization,
+      organization: { ...organization, maxUsers },
       members: members.map((member) => ({
         id: member.id,
         name: member.name,

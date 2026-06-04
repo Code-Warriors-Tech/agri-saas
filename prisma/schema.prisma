@@ -18,7 +18,7 @@ model Organization {
   slug        String   @unique
   plan        String   @default("free") // free, pro, enterprise
   status      String   @default("active") // active, suspended, cancelled
-  maxUsers    Int      @default(1)
+  maxUsers    Int      @default(10)
   maxFarms    Int      @default(3)
   features    Json     @default("{\"analytics\":false,\"apiAccess\":false,\"multiUser\":false}")
   createdAt   DateTime @default(now())
@@ -26,6 +26,7 @@ model Organization {
   users       User[]
   farms       Farm[]
   crops       Crop[]
+  livestock   Livestock[]
   subscriptions Subscription[]
   invitations OrganizationInvitation[]
 }
@@ -152,12 +153,83 @@ model Farm {
   // Relations
   fields         Field[]
   crops          Crop[]
+  livestock      Livestock[]
   inventories    Inventory[]
   equipment      Equipment[]
   weatherLogs    WeatherLog[]
 
   @@index([organizationId])
   @@index([ownerId])
+}
+
+// ============================================
+// LIVESTOCK MANAGEMENT
+// ============================================
+enum LivestockSpecies {
+  CATTLE
+  POULTRY
+  GOATS
+  SHEEP
+  PIGS
+  FISH
+  OTHER
+}
+
+enum LivestockStatus {
+  ACTIVE
+  SOLD
+  DECEASED
+  QUARANTINE
+}
+
+enum LivestockHealth {
+  HEALTHY
+  MONITORING
+  TREATMENT
+  CRITICAL
+}
+
+model Livestock {
+  id             String           @id @default(cuid())
+  label          String           // herd name or animal ID label
+  species        LivestockSpecies
+  breed          String?
+  tagId          String?
+  headCount      Int              @default(1)
+  sex            String?          // male, female, mixed
+  status         LivestockStatus  @default(ACTIVE)
+  healthStatus   LivestockHealth  @default(HEALTHY)
+  penLocation    String?
+  birthDate      DateTime?
+  acquiredDate   DateTime?
+  weightKg       Float?
+  notes          String?
+  farmId         String
+  farm           Farm             @relation(fields: [farmId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+  records        LivestockRecord[]
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  @@index([farmId])
+  @@index([organizationId])
+  @@index([species])
+}
+
+model LivestockRecord {
+  id          String    @id @default(cuid())
+  livestockId String
+  livestock   Livestock @relation(fields: [livestockId], references: [id], onDelete: Cascade)
+  type        String    // health_check, vaccination, weight, feeding, treatment, movement, other
+  title       String
+  notes       String?
+  recordedAt  DateTime  @default(now())
+  data        Json?
+  createdAt   DateTime  @default(now())
+
+  @@index([livestockId])
+  @@index([recordedAt])
 }
 
 // Field/Plot management within a farm

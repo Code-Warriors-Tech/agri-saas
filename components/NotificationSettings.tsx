@@ -37,9 +37,18 @@ export function NotificationSettings() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(draft),
       });
-      const data = (await response.json()) as { success?: boolean; message?: string; error?: string };
+      const data = (await response.json()) as {
+        success?: boolean;
+        message?: string;
+        error?: string;
+        notification?: unknown;
+      };
 
-      if (!response.ok || !data.success) {
+      if (!response.ok) {
+        throw new Error(data.error ?? "Unable to update notifications.");
+      }
+
+      if (!data.success && !data.notification) {
         throw new Error(data.error ?? "Unable to update notifications.");
       }
 

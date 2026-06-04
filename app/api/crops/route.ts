@@ -1,95 +1,63 @@
 import { NextResponse } from "next/server";
+import { requireAuth, requirePermission } from "../../../lib/api-auth";
+import { mapCrop } from "../../../lib/mappers";
 import { prisma } from "../../../lib/prisma";
-import { authOptions } from "../../../lib/auth";
-import { getServerSession } from "next-auth/next";
+import { farmIdsForUser, farmWhereForUser } from "../../../lib/scope";
 
 export async function GET(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requireAuth();
+    if (auth.error) {
+      return auth.error;
     }
 
     const { searchParams } = new URL(request.url);
     const farmId = searchParams.get("farmId");
+    const farmIds = await farmIdsForUser(prisma, auth.user!);
 
-    let whereClause: { farmCrops?: { some: { id: string | { in: string[] } } } } = {};
+    if (farmIds.length === 0) {
+      return NextResponse.json({ crops: [] });
+    }
 
-    if (farmId) {
-      // Only allow crops for farms owned by the current user
-      const farm = await prisma.farm.findUnique({
-        where: { id: farmId },
-        select: { id: true, ownerId: true },
-      });
-
-      if (!farm) {
-        return NextResponse.json({ error: "Farm not found." }, { status: 404 });
-      }
-      if (farm.ownerId !== session.user.id) {
-        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-      }
-
-      whereClause = {
-        farmCrops: {
-          some: { id: farmId },
-        },
-      };
-    } else {
-      // No farmId: list crops for all farms owned by current user
-      const userFarms = await prisma.farm.findMany({
-        where: { ownerId: session.user.id },
-        select: { id: true },
-      });
-
-      const farmIds = userFarms.map((f: { id: string }) => f.id);
-      whereClause = {
-        farmCrops: {
-          some: { id: { in: farmIds } },
-        },
-      };
+    if (farmId && !farmIds.includes(farmId)) {
+      return NextResponse.json({ error: "Farm not found." }, { status: 404 });
     }
 
     const crops = await prisma.crop.findMany({
-      where: whereClause,
+      where: {
+        farmCrops: {
+          some: farmId ? { id: farmId } : { id: { in: farmIds } },
+        },
+      },
       include: {
         farmCrops: true,
+        cropCycles: { include: { field: true }, orderBy: { createdAt: "desc" }, take: 1 },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ crops });
-  } catch {
+    return NextResponse.json({ crops: crops.map(mapCrop) });
+  } catch (error) {
+    console.error("[crops GET]", error);
     return NextResponse.json({ error: "Unable to fetch crops." }, { status: 500 });
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    const auth = await requirePermission("canManageCrops");
+    if (auth.error) {
+      return auth.error;
     }
 
     const body = (await request.json()) as {
       name?: string;
       variety?: string;
-      area?: string;
-      growthStage?: string;
-      plantingDate?: string;
-      harvestWindow?: string;
-      health?: string;
-      nextAction?: string;
+      category?: string;
       farmId?: string;
     };
 
     const name = body.name?.trim();
-    const variety = body.variety?.trim() || "Not specified";
-    const area = body.area?.trim() || "Not set";
-    const growthStage = body.growthStage?.trim() || "Not set";
-    const plantingDate = body.plantingDate?.trim() || "Not set";
-    const harvestWindow = body.harvestWindow?.trim() || "Not set";
-    const health = body.health?.trim() || "Stable";
-    const nextAction = body.nextAction?.trim() || "None";
     const farmId = body.farmId?.trim();
 
     if (!name) {
@@ -100,44 +68,32 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Farm ID is required." }, { status: 400 });
     }
 
-    const farm = await prisma.farm.findUnique({
-      where: { id: farmId },
-      select: { id: true, ownerId: true, organizationId: true },
+    const farm = await prisma.farm.findFirst({
+      where: { id: farmId, ...farmWhereForUser(auth.user!) },
+      select: { id: true, organizationId: true },
     });
 
     if (!farm) {
       return NextResponse.json({ error: "Farm not found." }, { status: 404 });
     }
 
-    if (farm.ownerId !== session.user.id) {
-      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-    }
-
     const crop = await prisma.crop.create({
       data: {
         name,
-        variety,
-        // NOTE: Crop model in schema does NOT have fields: area, growthStage, plantingDate, harvestWindow, health, nextAction.
-        // Keeping these as-is would break at runtime/compile. We store only fields defined in schema.
-        // If these fields are meant for CropCycle, those should be created in a different endpoint.
-        // For now, map "variety" and ignore the rest.
+        variety: body.variety?.trim() || null,
+        category: body.category?.trim() || null,
         organizationId: farm.organizationId,
         farmCrops: { connect: { id: farmId } },
       },
       include: {
         farmCrops: true,
+        cropCycles: { include: { field: true }, orderBy: { createdAt: "desc" }, take: 1 },
       },
     });
 
-    // If clients expect a specific shape, return the submitted metadata as part of response (non-persistent).
-    return NextResponse.json(
-      {
-        crop,
-        meta: { area, growthStage, plantingDate, harvestWindow, health, nextAction },
-      },
-      { status: 201 }
-    );
-  } catch {
+    return NextResponse.json({ crop: mapCrop(crop) }, { status: 201 });
+  } catch (error) {
+    console.error("[crops POST]", error);
     return NextResponse.json({ error: "Unable to create crop." }, { status: 500 });
   }
 }

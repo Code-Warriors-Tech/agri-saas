@@ -1,4 +1,14 @@
-import { UserRole, GrowthStage, InventoryType, TaskPriority, TaskStatus, NotificationType } from '@prisma/client';
+import {
+  UserRole,
+  GrowthStage,
+  InventoryType,
+  TaskPriority,
+  TaskStatus,
+  NotificationType,
+  LivestockSpecies,
+  LivestockStatus,
+  LivestockHealth,
+} from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { prisma } from '../lib/prisma';
 
@@ -20,6 +30,8 @@ async function main() {
   await prisma.notification.deleteMany();
   await prisma.subscription.deleteMany();
   await prisma.organizationInvitation.deleteMany();
+  await prisma.livestockRecord.deleteMany();
+  await prisma.livestock.deleteMany();
   await prisma.field.deleteMany();
   await prisma.farm.deleteMany();
   await prisma.crop.deleteMany();
@@ -60,23 +72,6 @@ async function main() {
       }
     }
   });
-
-  const org3 = await prisma.organization.create({    data: {
-      name: 'Demo Farm',
-      slug: 'demo-farm',
-      plan: 'free',
-      status: 'active',
-      maxUsers: 1,
-      maxFarms: 3,
-      features: {
-        analytics: false,
-        apiAccess: false,
-        multiUser: false
-      }
-    }
-  });
-
-  void org3;
 
   // Hash password
   const hashedPassword = await bcrypt.hash('password123', 10);
@@ -137,19 +132,6 @@ async function main() {
       emailVerified: new Date()
     }
   });
-
-  // Create demo user (no organization)
-  const demoUser = await prisma.user.create({
-    data: {
-      email: 'demo@rampartpower.ng',
-      password: hashedPassword,
-      name: 'Demo User',
-      role: UserRole.ADMIN,
-      emailVerified: new Date()
-    }
-  });
-
-  void demoUser;
 
   console.log('👥 Created users');
 
@@ -222,6 +204,74 @@ async function main() {
   });
 
   console.log('🚜 Created farms');
+
+  const cattleHerd = await prisma.livestock.create({
+    data: {
+      label: 'North pasture cattle',
+      species: LivestockSpecies.CATTLE,
+      breed: 'White Fulani',
+      tagId: 'GP-C-001',
+      headCount: 24,
+      sex: 'mixed',
+      status: LivestockStatus.ACTIVE,
+      healthStatus: LivestockHealth.HEALTHY,
+      penLocation: 'North paddock',
+      weightKg: 420,
+      farmId: farm1.id,
+      organizationId: org1.id,
+      notes: 'Rotational grazing schedule — weekly health checks',
+    },
+  });
+
+  const poultryFlock = await prisma.livestock.create({
+    data: {
+      label: 'Layer house A',
+      species: LivestockSpecies.POULTRY,
+      breed: 'Isa Brown',
+      headCount: 180,
+      status: LivestockStatus.ACTIVE,
+      healthStatus: LivestockHealth.MONITORING,
+      penLocation: 'Coop 2',
+      farmId: farm1.id,
+      organizationId: org1.id,
+      notes: 'Egg production batch — monitor feed conversion',
+    },
+  });
+
+  await prisma.livestock.create({
+    data: {
+      label: 'Goat breeding unit',
+      species: LivestockSpecies.GOATS,
+      breed: 'West African Dwarf',
+      headCount: 12,
+      status: LivestockStatus.ACTIVE,
+      healthStatus: LivestockHealth.HEALTHY,
+      penLocation: 'East enclosure',
+      farmId: farm2.id,
+      organizationId: org1.id,
+    },
+  });
+
+  await prisma.livestockRecord.createMany({
+    data: [
+      {
+        livestockId: cattleHerd.id,
+        type: 'vaccination',
+        title: 'Annual FMD vaccination',
+        notes: 'Batch completed without adverse reactions',
+        recordedAt: new Date('2026-01-10'),
+      },
+      {
+        livestockId: poultryFlock.id,
+        type: 'health_check',
+        title: 'Weekly flock inspection',
+        notes: '2 birds isolated for observation',
+        recordedAt: new Date('2026-02-28'),
+      },
+    ],
+  });
+
+  console.log('🐄 Created livestock');
 
   // Create fields
   const field1 = await prisma.field.create({
@@ -660,6 +710,7 @@ async function main() {
   console.log(`   Farms: 2`);
   console.log(`   Fields: 4`);
   console.log(`   Crops: 4`);
+  console.log(`   Livestock: 3`);
   console.log(`   Crop Cycles: 3`);
   console.log(`   Activities: 3`);
   console.log(`   Inventory Items: 4`);
@@ -669,7 +720,6 @@ async function main() {
   console.log('');
   console.log('🔑 Demo Credentials:');
   console.log('   Email: admin@greenplateau.ng / Password: password123');
-  console.log('   Email: demo@rampartpower.ng / Password: password123');
 }
 
 main()

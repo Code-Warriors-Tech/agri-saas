@@ -2,6 +2,7 @@ import { UserRole } from "@prisma/client";
 import { NextResponse } from "next/server";
 import { inviteUserToOrganization } from "../../../../lib/auth";
 import { requirePermission } from "../../../../lib/api-auth";
+import { buildInviteUrl, ensureFreePlanSeatLimit } from "../../../../lib/invitations";
 import { prisma } from "../../../../lib/prisma";
 import { canAssignRole, isValidWorkforceRole } from "../../../../lib/team";
 
@@ -39,13 +40,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Organization not found." }, { status: 404 });
     }
 
+    const maxUsers = await ensureFreePlanSeatLimit(organization);
+
     const pendingInvites = await prisma.organizationInvitation.count({
       where: { organizationId: organization.id, status: "pending" },
     });
 
-    if (organization._count.users + pendingInvites >= organization.maxUsers) {
+    if (organization._count.users + pendingInvites >= maxUsers) {
       return NextResponse.json(
-        { error: `User limit reached (${organization.maxUsers}). Upgrade your plan to add more team members.` },
+        { error: `User limit reached (${maxUsers}). Upgrade your plan to add more team members.` },
         { status: 400 }
       );
     }
@@ -74,19 +77,24 @@ export async function POST(request: Request) {
       role
     );
 
+    const inviteUrl = buildInviteUrl(invitation.token, request);
+
     return NextResponse.json(
       {
         invitation: {
           id: invitation.id,
           email: invitation.email,
           role: invitation.role,
+          token: invitation.token,
           expiresAt: invitation.expiresAt.toISOString(),
+          inviteUrl,
         },
-        message: `Invitation sent to ${email} as ${role.replace("_", " ").toLowerCase()}.`,
+        message: `Invitation created for ${email}. Share the invite link so they can join your workspace.`,
       },
       { status: 201 }
     );
-  } catch {
+  } catch (error) {
+    console.error("[team invite]", error);
     return NextResponse.json({ error: "Unable to send invitation." }, { status: 500 });
   }
 }

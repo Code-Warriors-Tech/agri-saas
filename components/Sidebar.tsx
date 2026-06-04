@@ -7,7 +7,8 @@ import {
   FiBarChart2, 
   FiChevronLeft, 
   FiChevronRight, 
-  FiGrid, 
+  FiGrid,
+  FiActivity,
   FiHelpCircle, 
   FiHome, 
   FiLogOut, 
@@ -27,9 +28,10 @@ import { BrandLogo } from "./BrandLogo";
 
 const navItems = [
   { label: "Dashboard", href: "/dashboard", icon: FiHome, description: "Overview", permission: undefined },
-  { label: "Farms", href: "/farms", icon: FiMap, description: "Farm management", permission: "canManageFarms" as const },
-  { label: "Crops", href: "/crops", icon: FiGrid, description: "Crop tracking", permission: "canManageCrops" as const },
-  { label: "Tasks", href: "/tasks", icon: FiCheckSquare, description: "Task management", permission: "canManageTasks" as const },
+  { label: "Farms", href: "/farms", icon: FiMap, description: "Farm management", permission: "canViewFarms" as const },
+  { label: "Crops", href: "/crops", icon: FiGrid, description: "Crop tracking", permission: "canViewCrops" as const },
+  { label: "Livestock", href: "/livestock", icon: FiActivity, description: "Herd & animal tracking", permission: "canViewLivestock" as const },
+  { label: "Tasks", href: "/tasks", icon: FiCheckSquare, description: "Task management", permission: "canViewTasks" as const },
   { label: "Inventory", href: "/inventory", icon: FiPackage, description: "Resources", permission: "canManageInventory" as const },
   { label: "Equipment", href: "/equipment", icon: FiTool, description: "Machinery", permission: "canManageInventory" as const },
   { label: "Analytics", href: "/analytics", icon: FiBarChart2, description: "Reports", permission: "canViewAnalytics" as const },
@@ -106,9 +108,6 @@ export function Sidebar() {
           <span className="nav-copy">
             <span className="nav-label">Notifications</span>
             <span className="nav-description">Alerts & reminders</span>
-          </span>
-          <span className="nav-badge" aria-label="3 unread notifications">
-            3
           </span>
         </Link>
       </div>

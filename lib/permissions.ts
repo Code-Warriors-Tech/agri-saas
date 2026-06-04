@@ -5,6 +5,8 @@ export const ROLE_PERMISSIONS = {
     canManageFarms: true,
     canViewCrops: true,
     canManageCrops: true,
+    canViewLivestock: true,
+    canManageLivestock: true,
     canViewInventory: true,
     canManageInventory: true,
     canViewTasks: true,
@@ -21,6 +23,8 @@ export const ROLE_PERMISSIONS = {
     canManageFarms: true,
     canViewCrops: true,
     canManageCrops: true,
+    canViewLivestock: true,
+    canManageLivestock: true,
     canViewInventory: true,
     canManageInventory: true,
     canViewTasks: true,
@@ -37,6 +41,8 @@ export const ROLE_PERMISSIONS = {
     canManageFarms: false,
     canViewCrops: true,
     canManageCrops: false,
+    canViewLivestock: true,
+    canManageLivestock: false,
     canViewInventory: true,
     canManageInventory: false,
     canViewTasks: true,
@@ -53,6 +59,8 @@ export const ROLE_PERMISSIONS = {
     canManageFarms: false,
     canViewCrops: true,
     canManageCrops: false,
+    canViewLivestock: true,
+    canManageLivestock: false,
     canViewInventory: true,
     canManageInventory: false,
     canViewTasks: true,
@@ -111,6 +119,9 @@ export function getRoutePermission(pathname: string): PermissionKey | null {
   if (pathname.startsWith("/crops")) {
     return "canViewCrops";
   }
+  if (pathname.startsWith("/livestock")) {
+    return "canViewLivestock";
+  }
   if (pathname.startsWith("/inventory") || pathname.startsWith("/equipment")) {
     return "canViewInventory";
   }
@@ -143,7 +154,7 @@ export function getDefaultRouteForRole(role: string | undefined | null) {
 
 export const ROLE_SUMMARIES: Record<RoleKey, string> = {
   ADMIN: "Full access to farms, team, billing, and analytics.",
-  FARM_MANAGER: "Manage farms, crops, inventory, tasks, and analytics.",
+  FARM_MANAGER: "Manage farms, crops, livestock, inventory, tasks, and analytics.",
   STAFF: "View operations and update assigned tasks.",
   VIEWER: "Read-only access to dashboards and operational data.",
 };

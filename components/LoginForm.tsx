@@ -52,7 +52,7 @@ export function LoginForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boole
         Email address
         <span className="auth-input">
           <FiMail aria-hidden="true" />
-          <input type="email" name="email" autoComplete="email" placeholder="admin@greenplateau.ng" required />
+          <input type="email" name="email" autoComplete="email" placeholder="you@farm.com" required />
         </span>
       </label>
 

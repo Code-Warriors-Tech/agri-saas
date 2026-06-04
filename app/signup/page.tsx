@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { AuthBrand } from "../../components/AuthBrand";
 import { SignupForm } from "../../components/SignupForm";
 import { hasGoogleOAuth } from "../../lib/auth";
@@ -10,10 +11,12 @@ export default function SignupPage() {
 
       <div className="auth-heading">
         <h1 id="signup-title">Create account</h1>
-        <p>Start your onboarding: create a farm profile, add fields, and configure inventory.</p>
+        <p>Start your onboarding or join a workspace you were invited to.</p>
       </div>
 
-      <SignupForm showGoogleOAuth={hasGoogleOAuth} />
+      <Suspense fallback={<p className="form-hint">Loading…</p>}>
+        <SignupForm showGoogleOAuth={hasGoogleOAuth} />
+      </Suspense>
 
       <p className="auth-switch">
         Already have an account? <Link href="/login">Sign in</Link>

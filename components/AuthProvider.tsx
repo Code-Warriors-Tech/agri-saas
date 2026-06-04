@@ -32,7 +32,13 @@ type AuthContextValue = {
   isReady: boolean;
   isAuthenticated: boolean;
   login: (input: { email: string; password: string }) => Promise<void>;
-  signup: (input: { name: string; organizationName?: string; email: string; password: string }) => Promise<void>;
+  signup: (input: {
+    name: string;
+    organizationName?: string;
+    email: string;
+    password: string;
+    inviteToken?: string;
+  }) => Promise<void>;
   logout: () => void;
 };
 
@@ -80,12 +86,29 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
           throw new Error(result.error);
         }
       },
-      signup: async ({ name, organizationName, email, password }: { name: string; organizationName?: string; email: string; password: string }) => {
-        // Create user via API
+      signup: async ({
+        name,
+        organizationName,
+        email,
+        password,
+        inviteToken,
+      }: {
+        name: string;
+        organizationName?: string;
+        email: string;
+        password: string;
+        inviteToken?: string;
+      }) => {
         const response = await fetch("/api/auth/signup", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, organization: organizationName, email, password }),
+          body: JSON.stringify({
+            name,
+            organization: organizationName,
+            email,
+            password,
+            inviteToken,
+          }),
         });
         if (!response.ok) {
           const error = await response.json();

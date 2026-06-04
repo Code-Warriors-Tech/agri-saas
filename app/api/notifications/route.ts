@@ -78,14 +78,31 @@ export async function POST(request: Request) {
         message,
         type,
         userId: session.user.id,
+        metadata: isPreferenceUpdate
+          ? {
+              irrigation: body.irrigation,
+              harvest: body.harvest,
+              inventory: body.inventory,
+              delivery: body.delivery ?? "Email",
+            }
+          : undefined,
       },
     });
 
-    return NextResponse.json({ notification }, { status: 201 });
-  } catch {
+    if (isPreferenceUpdate) {
+      return NextResponse.json({
+        success: true,
+        message: "Notification preferences updated.",
+        notification,
+      });
+    }
+
+    return NextResponse.json({ success: true, notification }, { status: 201 });
+  } catch (error) {
+    console.error("[notifications POST]", error);
     return NextResponse.json(
-      { error: "Unable to create notification." },
-      { status: 400 }
+      { error: "Unable to save notification settings." },
+      { status: 500 }
     );
   }
 }

@@ -1,11 +1,11 @@
-import type { CropArea, YieldTrend } from "../lib/demo-data";
+import type { CropAreaPoint, YieldTrendPoint } from "../lib/types";
 
 type AnalyticsChartsProps = {
-  yieldTrends: YieldTrend[];
-  cropAreas: CropArea[];
+  yieldTrends: YieldTrendPoint[];
+  cropAreas: CropAreaPoint[];
 };
 
-function buildLinePoints(data: YieldTrend[]) {
+function buildLinePoints(data: YieldTrendPoint[]) {
   const width = 520;
   const height = 220;
   const padding = 32;
@@ -36,7 +36,6 @@ export function AnalyticsCharts({ yieldTrends, cropAreas }: AnalyticsChartsProps
             <h2>Yield trend</h2>
             <p>Estimated production across the current season (Nigeria).</p>
           </div>
-          <strong>+47.6%</strong>
         </div>
 
         <svg className="line-chart" viewBox="0 0 520 220" role="img" aria-label="Yield trend from January to June">
@@ -45,10 +44,10 @@ export function AnalyticsCharts({ yieldTrends, cropAreas }: AnalyticsChartsProps
           <path className="chart-grid-line" d="M 32 172 H 488" />
           <path className="line-chart-path" d={linePath} />
           {linePoints.map((point) => (
-            <g key={point.month}>
+            <g key={point.season}>
               <circle className="line-chart-dot" cx={point.x} cy={point.y} r="5" />
               <text className="chart-label" x={point.x} y="204" textAnchor="middle">
-                {point.month}
+                {point.season}
               </text>
             </g>
           ))}

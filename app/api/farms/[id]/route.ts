@@ -1,40 +1,53 @@
 import { NextResponse } from "next/server";
+import { requireAuth, requirePermission } from "../../../../lib/api-auth";
+import { mapFarm } from "../../../../lib/mappers";
 import { prisma } from "../../../../lib/prisma";
+import { farmWhereForUser } from "../../../../lib/scope";
 
-export async function GET(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+type RouteContext = { params: { id: string } };
+
+export async function GET(_request: Request, { params }: RouteContext) {
   try {
-    const farm = await prisma.farm.findUnique({
-      where: { id: params.id },
+    const auth = await requireAuth();
+    if (auth.error) {
+      return auth.error;
+    }
+
+    const farm = await prisma.farm.findFirst({
+      where: { id: params.id, ...farmWhereForUser(auth.user!) },
       include: {
         crops: true,
+        owner: { select: { name: true } },
+        fields: true,
       },
     });
 
     if (!farm) {
-      return NextResponse.json(
-        { error: "Farm not found." },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Farm not found." }, { status: 404 });
     }
 
-    return NextResponse.json({ farm });
+    return NextResponse.json({ farm: mapFarm(farm) });
   } catch (error) {
-    console.error("Get farm error:", error);
-    return NextResponse.json(
-      { error: "Unable to fetch farm." },
-      { status: 500 }
-    );
+    console.error("[farms GET id]", error);
+    return NextResponse.json({ error: "Unable to fetch farm." }, { status: 500 });
   }
 }
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function PATCH(request: Request, { params }: RouteContext) {
   try {
+    const auth = await requirePermission("canManageFarms");
+    if (auth.error) {
+      return auth.error;
+    }
+
+    const existingFarm = await prisma.farm.findFirst({
+      where: { id: params.id, ...farmWhereForUser(auth.user!) },
+    });
+
+    if (!existingFarm) {
+      return NextResponse.json({ error: "Farm not found." }, { status: 404 });
+    }
+
     const body = (await request.json()) as {
       name?: string;
       region?: string;
@@ -44,18 +57,6 @@ export async function PATCH(
       soilType?: string;
       irrigationType?: string;
     };
-
-    // Check if farm exists
-    const existingFarm = await prisma.farm.findUnique({
-      where: { id: params.id },
-    });
-
-    if (!existingFarm) {
-      return NextResponse.json(
-        { error: "Farm not found." },
-        { status: 404 }
-      );
-    }
 
     const farm = await prisma.farm.update({
       where: { id: params.id },
@@ -70,46 +71,36 @@ export async function PATCH(
       },
       include: {
         crops: true,
+        owner: { select: { name: true } },
       },
     });
 
-    return NextResponse.json({ farm });
+    return NextResponse.json({ farm: mapFarm(farm) });
   } catch (error) {
-    console.error("Update farm error:", error);
-    return NextResponse.json(
-      { error: "Unable to update farm." },
-      { status: 400 }
-    );
+    console.error("[farms PATCH]", error);
+    return NextResponse.json({ error: "Unable to update farm." }, { status: 500 });
   }
 }
 
-export async function DELETE(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(_request: Request, { params }: RouteContext) {
   try {
-    // Check if farm exists
-    const existingFarm = await prisma.farm.findUnique({
-      where: { id: params.id },
+    const auth = await requirePermission("canManageFarms");
+    if (auth.error) {
+      return auth.error;
+    }
+
+    const existingFarm = await prisma.farm.findFirst({
+      where: { id: params.id, ...farmWhereForUser(auth.user!) },
     });
 
     if (!existingFarm) {
-      return NextResponse.json(
-        { error: "Farm not found." },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: "Farm not found." }, { status: 404 });
     }
 
-    await prisma.farm.delete({
-      where: { id: params.id },
-    });
-
+    await prisma.farm.delete({ where: { id: params.id } });
     return NextResponse.json({ message: "Farm deleted successfully." });
   } catch (error) {
-    console.error("Delete farm error:", error);
-    return NextResponse.json(
-      { error: "Unable to delete farm." },
-      { status: 400 }
-    );
+    console.error("[farms DELETE]", error);
+    return NextResponse.json({ error: "Unable to delete farm." }, { status: 500 });
   }
 }

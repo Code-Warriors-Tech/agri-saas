@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "../../../lib/prisma";
 import { requireAuth, requirePermission } from "../../../lib/api-auth";
+import { mapFarm } from "../../../lib/mappers";
+import { farmWhereForUser } from "../../../lib/scope";
 
 export async function GET() {
   try {
@@ -11,14 +13,15 @@ export async function GET() {
     const session = { user: auth.user! };
 
     const farms = await prisma.farm.findMany({
-      where: { ownerId: session.user.id },
+      where: farmWhereForUser(session.user),
       include: {
         crops: true,
+        owner: { select: { name: true } },
       },
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ farms });
+    return NextResponse.json({ farms: farms.map(mapFarm) });
   } catch {
     return NextResponse.json({ error: "Unable to fetch farms." }, { status: 500 });
   }
@@ -66,7 +69,12 @@ export async function POST(request: Request) {
       },
     });
 
-    return NextResponse.json({ farm }, { status: 201 });
+    const created = await prisma.farm.findUnique({
+      where: { id: farm.id },
+      include: { crops: true, owner: { select: { name: true } } },
+    });
+
+    return NextResponse.json({ farm: created ? mapFarm(created) : farm }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Unable to create farm." }, { status: 500 });
   }

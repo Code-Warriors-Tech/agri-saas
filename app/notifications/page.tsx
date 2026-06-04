@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   FiAlertTriangle,
   FiBell,
@@ -12,48 +12,14 @@ import {
 import { NotificationSettings } from "../../components/NotificationSettings";
 import { PageHeader } from "../../components/PageHeader";
 
-const notifications = [
-  {
-    id: "1",
-    type: "inventory",
-    title: "Low inventory alert",
-    message: "NPK fertilizer is below the reorder threshold.",
-    priority: "High",
-    unread: true,
-  },
-  {
-    id: "2",
-    type: "harvest",
-    title: "Harvest reminder",
-    message: "Cassava harvest needs equipment and labour scheduling.",
-    priority: "Normal",
-    unread: true,
-  },
-  {
-    id: "3",
-    type: "weather",
-    title: "Weather alert",
-    message: "High wind expected tomorrow — secure irrigation lines.",
-    priority: "High",
-    unread: false,
-  },
-  {
-    id: "4",
-    type: "task",
-    title: "Task deadline",
-    message: "Irrigation inspection due in 2 days.",
-    priority: "Normal",
-    unread: false,
-  },
-  {
-    id: "5",
-    type: "pest",
-    title: "Pest outbreak alert",
-    message: "Fall armyworm detected on South Plot B.",
-    priority: "Urgent",
-    unread: true,
-  },
-];
+type NotificationItem = {
+  id: string;
+  type: string;
+  title: string;
+  message: string;
+  priority: string;
+  read: boolean;
+};
 
 const filters = ["All", "Weather", "Inventory", "Harvest", "Tasks", "Pest"] as const;
 
@@ -63,10 +29,28 @@ const typeIcons = {
   harvest: FiGrid,
   task: FiCheckSquare,
   pest: FiAlertTriangle,
+  system: FiBell,
 };
 
 export default function NotificationsPage() {
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeFilter, setActiveFilter] = useState<(typeof filters)[number]>("All");
+
+  useEffect(() => {
+    fetch("/api/notifications")
+      .then((res) => res.json())
+      .then((data: { notifications?: NotificationItem[] }) => {
+        setNotifications(
+          (data.notifications ?? []).map((n) => ({
+            ...n,
+            type: n.type.toLowerCase(),
+            priority: n.priority.charAt(0).toUpperCase() + n.priority.slice(1),
+          }))
+        );
+      })
+      .finally(() => setLoading(false));
+  }, []);
 
   const filtered = useMemo(() => {
     if (activeFilter === "All") {
@@ -77,13 +61,13 @@ export default function NotificationsPage() {
       return notifications.filter((item) => item.type === "task");
     }
     return notifications.filter((item) => item.type === key);
-  }, [activeFilter]);
+  }, [activeFilter, notifications]);
 
   return (
     <div className="page">
       <PageHeader
         title="Notifications & alerts"
-        description="Weather alerts, inventory warnings, harvest reminders, task deadlines, and pest outbreak notifications."
+        description="Weather alerts, inventory warnings, harvest reminders, task deadlines, and pest notifications."
       />
 
       <section className="section">
@@ -100,28 +84,36 @@ export default function NotificationsPage() {
           ))}
         </div>
 
-        <div className="card-list">
-          {filtered.map((notification) => {
-            const Icon = typeIcons[notification.type as keyof typeof typeIcons] ?? FiBell;
-            return (
-              <article
-                className={`notification-card${notification.unread ? " unread" : ""}`}
-                key={notification.id}
-              >
-                <span className={`notification-type-icon ${notification.type}`} aria-hidden="true">
-                  <Icon />
-                </span>
-                <div>
-                  <strong>{notification.title}</strong>
-                  <p>{notification.message}</p>
-                </div>
-                <span className={`status-pill ${notification.priority === "Urgent" || notification.priority === "High" ? "attention" : "healthy"}`}>
-                  {notification.priority}
-                </span>
-              </article>
-            );
-          })}
-        </div>
+        {loading ? (
+          <p className="form-hint">Loading notifications…</p>
+        ) : filtered.length === 0 ? (
+          <p className="form-hint">No notifications yet.</p>
+        ) : (
+          <div className="card-list">
+            {filtered.map((notification) => {
+              const Icon = typeIcons[notification.type as keyof typeof typeIcons] ?? FiBell;
+              return (
+                <article
+                  className={`notification-card${notification.read ? "" : " unread"}`}
+                  key={notification.id}
+                >
+                  <span className={`notification-type-icon ${notification.type}`} aria-hidden="true">
+                    <Icon />
+                  </span>
+                  <div>
+                    <strong>{notification.title}</strong>
+                    <p>{notification.message}</p>
+                  </div>
+                  <span
+                    className={`status-pill ${notification.priority === "Urgent" || notification.priority === "High" ? "attention" : "healthy"}`}
+                  >
+                    {notification.priority}
+                  </span>
+                </article>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       <section className="section">

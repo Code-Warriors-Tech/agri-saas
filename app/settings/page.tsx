@@ -1,5 +1,6 @@
 "use client";
 
+import { InviteTeamMember } from "../../components/InviteTeamMember";
 import { NotificationSettings } from "../../components/NotificationSettings";
 import { PageHeader } from "../../components/PageHeader";
 import { ReadOnlyBanner } from "../../components/ReadOnlyBanner";
@@ -18,6 +19,12 @@ export default function SettingsPage() {
       />
 
       <ReadOnlyBanner />
+
+      <RoleGate permission="canManageUsers">
+        <section className="section">
+          <InviteTeamMember compact />
+        </section>
+      </RoleGate>
 
       <RoleGate
         permission="canManageSubscription"

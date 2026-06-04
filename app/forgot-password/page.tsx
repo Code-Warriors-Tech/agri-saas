@@ -13,12 +13,19 @@ export default function ForgotPasswordPage() {
         <p>Enter your account email and we will send instructions to recover access.</p>
       </div>
 
-      <form className="auth-form">
+      <p className="form-hint">Password reset by email is not enabled yet. Contact your workspace administrator.</p>
+
+      <form
+        className="auth-form"
+        onSubmit={(event) => {
+          event.preventDefault();
+        }}
+      >
         <label>
           Email address
           <span className="auth-input">
             <FiMail aria-hidden="true" />
-            <input type="email" name="email" autoComplete="email" placeholder="admin@greenplateau.ng" required />
+            <input type="email" name="email" autoComplete="email" placeholder="you@farm.com" required />
           </span>
         </label>
 

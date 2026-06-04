@@ -1,29 +1,48 @@
+"use client";
+
 import Link from "next/link";
-import { notFound } from "next/navigation";
-import { getSampleFarms, getSampleCrops } from "../../../lib/demo-data";
+import { useEffect, useState } from "react";
+import { useParams } from "next/navigation";
+import type { CropListItem, FarmListItem } from "../../../lib/types";
+import { LivestockManager } from "../../../components/LivestockManager";
 
-type FarmDetailsPageProps = {
-  params: {
-    id: string;
-  };
-};
+export default function FarmDetailsPage() {
+  const params = useParams();
+  const id = typeof params.id === "string" ? params.id : "";
+  const [farm, setFarm] = useState<FarmListItem | null>(null);
+  const [crops, setCrops] = useState<CropListItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [missing, setMissing] = useState(false);
 
-export function generateStaticParams() {
-  return getSampleFarms().map((farm) => ({
-    id: farm.id,
-  }));
-}
+  useEffect(() => {
+    if (!id) return;
 
-export default function FarmDetailsPage({ params }: FarmDetailsPageProps) {
-  const farms = getSampleFarms();
-  const farm = farms.find((f) => f.id === params.id);
+    Promise.all([
+      fetch(`/api/farms/${id}`).then((res) => res.json()),
+      fetch(`/api/crops?farmId=${id}`).then((res) => res.json()),
+    ])
+      .then(([farmData, cropData]) => {
+        if (!farmData.farm) {
+          setMissing(true);
+          return;
+        }
+        setFarm(farmData.farm);
+        setCrops(cropData.crops ?? []);
+      })
+      .finally(() => setLoading(false));
+  }, [id]);
 
-  if (!farm) {
-    notFound();
+  if (loading) {
+    return <p className="form-hint">Loading farm…</p>;
   }
 
-  const allCrops = getSampleCrops();
-  const relatedCrops = allCrops.filter((crop) => crop.farm === farm.name);
+  if (missing || !farm) {
+    return (
+      <div className="empty-state">
+        Farm not found. <Link href="/farms">Back to farms</Link>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -34,10 +53,10 @@ export default function FarmDetailsPage({ params }: FarmDetailsPageProps) {
           </Link>
           <h1>{farm.name}</h1>
           <p>
-            {farm.region} farm managed by {farm.manager}.
+            {farm.region} · {farm.manager ?? "Unassigned"}
           </p>
         </div>
-        <span className={`status-pill ${farm.status === "Healthy" ? "healthy" : "attention"}`}>{farm.status}</span>
+        <span className={`status-pill ${farm.status === "active" ? "healthy" : "attention"}`}>{farm.status}</span>
       </section>
 
       <section className="section">
@@ -55,15 +74,7 @@ export default function FarmDetailsPage({ params }: FarmDetailsPageProps) {
             <strong>{farm.soilType}</strong>
           </div>
           <div className="detail-card">
-            <span>Irrigation</span>
-            <strong>Active pivot system</strong>
-          </div>
-          <div className="detail-card">
-            <span>GPS coordinates</span>
-            <strong>10.5105° N, 7.4165° E (Kaduna)</strong>
-          </div>
-          <div className="detail-card">
-            <span>Last inspection</span>
+            <span>Last updated</span>
             <strong>{farm.lastInspection}</strong>
           </div>
         </div>
@@ -72,34 +83,51 @@ export default function FarmDetailsPage({ params }: FarmDetailsPageProps) {
       <section className="section">
         <div className="section-header">
           <div>
-            <h2>Crop plan</h2>
-            <p>Crop assignments and next field actions for this farm.</p>
+            <h2>Crops</h2>
+            <p>Crops linked to this farm.</p>
           </div>
-          <strong>{farm.crops.length} crops</strong>
+          <strong>{crops.length} crops</strong>
         </div>
 
-        {relatedCrops.length > 0 ? (
+        {crops.length > 0 ? (
           <table className="table">
             <thead>
               <tr>
                 <th>Crop</th>
-                <th>Area</th>
-                <th>Next action</th>
+                <th>Stage</th>
+                <th>Notes</th>
               </tr>
             </thead>
             <tbody>
-              {relatedCrops.map((crop) => (
+              {crops.map((crop) => (
                 <tr key={crop.id}>
-                  <td>{crop.name}</td>
-                  <td>{crop.area}</td>
+                  <td>
+                    <Link className="table-link" href={`/crops/${crop.id}`}>
+                      {crop.name}
+                    </Link>
+                  </td>
+                  <td>{crop.growthStage}</td>
                   <td>{crop.nextAction}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         ) : (
-          <div className="empty-state">No crop actions have been assigned to this farm yet.</div>
+          <div className="empty-state">No crops linked to this farm yet.</div>
         )}
+      </section>
+
+      <section className="section" id="livestock">
+        <div className="section-header">
+          <div>
+            <h2>Livestock</h2>
+            <p>Herds and animals on this farm.</p>
+          </div>
+          <Link className="widget-link" href={`/livestock?farmId=${id}`}>
+            View all
+          </Link>
+        </div>
+        <LivestockManager farmId={id} compact />
       </section>
     </div>
   );

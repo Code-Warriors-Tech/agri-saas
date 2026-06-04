@@ -15,25 +15,6 @@ export default function LoginPage() {
 
       <LoginForm showGoogleOAuth={hasGoogleOAuth} />
 
-      <div className="demo-roles">
-        <h3>Role-based demo accounts</h3>
-        <ul>
-          <li>
-            <strong>Administrator</strong> — admin@greenplateau.ng
-          </li>
-          <li>
-            <strong>Farm Manager</strong> — amina@greenplateau.ng
-          </li>
-          <li>
-            <strong>Staff</strong> — ibrahim@greenplateau.ng
-          </li>
-          <li>
-            <strong>Viewer</strong> — fatima@greenplateau.ng
-          </li>
-        </ul>
-        <p>Password for all: password123</p>
-      </div>
-
       <p className="auth-switch">
         New to AgriSaaS? <Link href="/signup">Create an account</Link>
       </p>
