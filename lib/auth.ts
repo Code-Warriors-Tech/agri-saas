@@ -1,4 +1,5 @@
 import { UserRole } from '@prisma/client';
+import bcrypt from 'bcryptjs';
 import { NextAuthOptions } from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
@@ -64,18 +65,24 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(credentials) {
         const email = credentials?.email?.trim().toLowerCase();
+        const password = credentials?.password;
+
+        if (!email || !password) {
+          return null;
+        }
 
         try {
-          const user = email
-            ? await prisma.user.findUnique({
-                where: { email },
-                include: {
-                  organization: true,
-                },
-              })
-            : null;
+          const user = await prisma.user.findUnique({
+            where: { email },
+            include: { organization: true },
+          });
 
-          if (user) {
+          if (user?.password) {
+            const passwordValid = await bcrypt.compare(password, user.password);
+            if (!passwordValid) {
+              return null;
+            }
+
             return {
               id: user.id,
               email: user.email,
@@ -87,7 +94,7 @@ export const authOptions: NextAuthOptions = {
             };
           }
         } catch {
-          // Fall through to the demo identity so the MVP can be shown without database friction.
+          // Fall through to demo identity when the database is unavailable.
         }
 
         return getDemoAuthUser(email);

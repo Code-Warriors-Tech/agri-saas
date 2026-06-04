@@ -1,7 +1,20 @@
+import { Prisma } from "@prisma/client";
+import { UserRole } from "@prisma/client";
+import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
 import { prisma } from "../../../../lib/prisma";
-import bcrypt from "bcryptjs";
-import { UserRole } from "@prisma/client";
+
+function signupErrorMessage(error: unknown) {
+  if (error instanceof Prisma.PrismaClientInitializationError) {
+    return "Database connection failed. Check DATABASE_URL on the server.";
+  }
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2021") {
+      return "Database tables are missing. Redeploy after running prisma db push.";
+    }
+  }
+  return "Unable to create account.";
+}
 
 export async function POST(request: Request) {
   try {
@@ -99,10 +112,11 @@ export async function POST(request: Request) {
       },
       { status: 201 }
     );
-  } catch {
-    return NextResponse.json(
-      { error: "Unable to create account." },
-      { status: 500 }
-    );
+  } catch (error) {
+    console.error("[signup]", error);
+    const message = signupErrorMessage(error);
+    const status =
+      error instanceof Prisma.PrismaClientInitializationError ? 503 : 500;
+    return NextResponse.json({ error: message }, { status });
   }
 }

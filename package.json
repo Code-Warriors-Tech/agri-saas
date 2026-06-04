@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "next dev",
     "typecheck": "tsc --noEmit",
-    "build": "npm run typecheck && next build",
+    "build": "prisma db push && npm run typecheck && next build",
+    "vercel-build": "prisma generate && prisma db push && npm run typecheck && next build",
     "start": "next start",
     "lint": "next lint",
     "db:generate": "npx prisma generate",

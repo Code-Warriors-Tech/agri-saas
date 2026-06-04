@@ -8,6 +8,19 @@
 
 ## 1. Database (Neon)
 
+### Neon MCP in Cursor (this repo)
+
+Project MCP config: `.cursor/mcp.json` (Neon remote server).
+
+1. **Reload Cursor** (`Developer: Reload Window`)
+2. **Settings → Tools & MCP** → enable **Neon**
+3. Complete **OAuth** in the browser when prompted
+4. In chat, ask: *List my Neon projects* or *Get connection string for my project*
+
+One-command setup (run in your terminal, interactive): `npx neonctl@latest init`
+
+### Manual connection string
+
 1. Create a project at https://console.neon.tech
 2. Copy the **connection string** (must include `?sslmode=require`)
 3. In Vercel: **Project agrisas → Settings → Environment Variables**
@@ -30,6 +43,10 @@ Generate a secret (PowerShell):
 npm run db:push
 npm run db:seed
 ```
+
+**Signup returns 500?** Usually the Neon schema was never applied. Each Vercel deploy runs `prisma db push` during build (see `vercel-build` in `package.json`). You can also run `npm run db:push` locally, then redeploy.
+
+Use Neon’s **pooled** connection string for `DATABASE_URL` on Vercel. For local `db:push`, if the pooler fails, use the **direct** (non-pooler) host from the Neon dashboard.
 
 ## 2. Vercel environment variables
 
