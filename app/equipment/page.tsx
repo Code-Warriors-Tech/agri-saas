@@ -3,21 +3,19 @@
 import { EquipmentRegistrar } from "../../components/EquipmentRegistrar";
 import { PageHeader } from "../../components/PageHeader";
 import { ReadOnlyBanner } from "../../components/ReadOnlyBanner";
+import { useLanguage } from "../../components/LanguageSelector";
 import { usePermissions } from "../../hooks/usePermissions";
 
 export default function EquipmentPage() {
   const { can } = usePermissions();
+  const { t } = useLanguage();
   const canRegister = can("canRegisterEquipment");
 
   return (
     <div className="page">
       <PageHeader
-        title="Equipment tracking"
-        description={
-          canRegister
-            ? "Register and monitor tractors, irrigation kits, and harvest machinery per farm."
-            : "View equipment across your farms. New machinery must be registered by an administrator."
-        }
+        title={t("equipment.title")}
+        description={canRegister ? t("equipment.description") : t("equipment.descriptionViewOnly")}
       />
 
       <ReadOnlyBanner />

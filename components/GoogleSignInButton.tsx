@@ -3,6 +3,7 @@
 import { signIn } from "next-auth/react";
 import { useState } from "react";
 import { Button } from "./Button";
+import { useLanguage } from "./LanguageSelector";
 
 function GoogleIcon() {
   return (
@@ -27,8 +28,10 @@ function GoogleIcon() {
   );
 }
 
-export function GoogleSignInButton({ label = "Continue with Google" }: { label?: string }) {
+export function GoogleSignInButton({ label }: { label?: string }) {
+  const { t } = useLanguage();
   const [isLoading, setIsLoading] = useState(false);
+  const displayLabel = label ?? t("auth.google.continue");
 
   async function handleGoogleSignIn() {
     setIsLoading(true);
@@ -49,7 +52,7 @@ export function GoogleSignInButton({ label = "Continue with Google" }: { label?:
       onClick={handleGoogleSignIn}
     >
       <GoogleIcon />
-      {isLoading ? "Connecting…" : label}
+      {isLoading ? t("auth.google.connecting") : displayLabel}
     </Button>
   );
 }

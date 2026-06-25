@@ -4,6 +4,7 @@ import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { FiPlus } from "react-icons/fi";
 import { usePermissions } from "../hooks/usePermissions";
+import { useLanguage } from "./LanguageSelector";
 import {
   LIVESTOCK_HEALTH,
   LIVESTOCK_SPECIES,
@@ -52,7 +53,9 @@ type LivestockManagerProps = {
 
 export function LivestockManager({ farmId, compact = false }: LivestockManagerProps) {
   const { can } = usePermissions();
+  const { t } = useLanguage();
   const canManage = can("canManageLivestock");
+  const canDelete = can("canDeleteLivestock");
   const [livestock, setLivestock] = useState<LivestockListItem[]>([]);
   const [farms, setFarms] = useState<FarmListItem[]>([]);
   const [summary, setSummary] = useState({ totalHeadCount: 0, needsAttention: 0 });
@@ -61,6 +64,7 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
   const [form, setForm] = useState(initialForm);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const loadLivestock = useCallback(async () => {
     const query = farmId ? `?farmId=${encodeURIComponent(farmId)}` : "";
@@ -118,21 +122,47 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
 
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to register livestock.");
+        throw new Error(data.error ?? t("livestock.errors.registerFailed"));
       }
 
       await loadLivestock();
       setForm({ ...initialForm, farmId: farmId ?? farms[0]?.id ?? "" });
       setIsOpen(false);
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Unable to register livestock.");
+      setError(caughtError instanceof Error ? caughtError.message : t("livestock.errors.registerFailed"));
     } finally {
       setIsSubmitting(false);
     }
   }
 
+  async function handleRemoveLivestock(item: LivestockListItem) {
+    if (
+      !window.confirm(t("livestock.confirmRemove", { label: item.label }))
+    ) {
+      return;
+    }
+
+    setError("");
+    setDeletingId(item.id);
+
+    try {
+      const response = await fetch(`/api/livestock/${item.id}`, { method: "DELETE" });
+      const data = (await response.json()) as { message?: string; error?: string };
+
+      if (!response.ok) {
+        throw new Error(data.error ?? t("livestock.errors.removeFailed"));
+      }
+
+      await loadLivestock();
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : t("livestock.errors.removeFailed"));
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   if (loading) {
-    return <p className="form-hint">Loading livestock…</p>;
+    return <p className="form-hint">{t("livestock.loading")}</p>;
   }
 
   return (
@@ -142,15 +172,15 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
       {!compact ? (
         <div className="detail-grid field-meta-grid" style={{ marginBottom: 16 }}>
           <div className="detail-card">
-            <span>Total head count</span>
+            <span>{t("livestock.summary.totalHead")}</span>
             <strong>{summary.totalHeadCount}</strong>
           </div>
           <div className="detail-card">
-            <span>Needs attention</span>
+            <span>{t("livestock.summary.needsAttention")}</span>
             <strong>{summary.needsAttention}</strong>
           </div>
           <div className="detail-card">
-            <span>Herds / groups</span>
+            <span>{t("livestock.summary.herds")}</span>
             <strong>{livestock.length}</strong>
           </div>
         </div>
@@ -160,7 +190,7 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
         <div className="section-toolbar">
           <Button variant="primary" type="button" onClick={() => setIsOpen((open) => !open)}>
             <FiPlus aria-hidden="true" />
-            {isOpen ? "Close form" : "Register livestock"}
+            {isOpen ? t("common.closeForm") : t("livestock.register")}
           </Button>
         </div>
       ) : null}
@@ -169,23 +199,23 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
         <form className="farm-form livestock-form" onSubmit={handleSubmit}>
           <div className="form-grid">
             <label>
-              Label / herd name
+              {t("livestock.form.label")}
               <input
                 value={form.label}
                 onChange={(e) => setForm({ ...form, label: e.target.value })}
-                placeholder="North pasture cattle"
+                placeholder={t("livestock.form.labelPlaceholder")}
                 required
               />
             </label>
             {!farmId ? (
               <label>
-                Farm
+                {t("livestock.form.farm")}
                 <select
                   value={form.farmId}
                   onChange={(e) => setForm({ ...form, farmId: e.target.value })}
                   required
                 >
-                  <option value="">Select farm</option>
+                  <option value="">{t("livestock.form.selectFarm")}</option>
                   {farms.map((farm) => (
                     <option key={farm.id} value={farm.id}>
                       {farm.name}
@@ -195,7 +225,7 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
               </label>
             ) : null}
             <label>
-              Species
+              {t("livestock.form.species")}
               <select
                 value={form.species}
                 onChange={(e) => setForm({ ...form, species: e.target.value })}
@@ -208,7 +238,7 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
               </select>
             </label>
             <label>
-              Head count
+              {t("livestock.form.headCount")}
               <input
                 type="number"
                 min={1}
@@ -217,31 +247,31 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
               />
             </label>
             <label>
-              Breed
+              {t("livestock.form.breed")}
               <input
                 value={form.breed}
                 onChange={(e) => setForm({ ...form, breed: e.target.value })}
-                placeholder="Optional"
+                placeholder={t("common.optional")}
               />
             </label>
             <label>
-              Tag / ID
+              {t("livestock.form.tagId")}
               <input
                 value={form.tagId}
                 onChange={(e) => setForm({ ...form, tagId: e.target.value })}
-                placeholder="Optional"
+                placeholder={t("common.optional")}
               />
             </label>
             <label>
-              Pen / pasture
+              {t("livestock.form.pen")}
               <input
                 value={form.penLocation}
                 onChange={(e) => setForm({ ...form, penLocation: e.target.value })}
-                placeholder="Barn A, paddock 2"
+                placeholder={t("livestock.form.penPlaceholder")}
               />
             </label>
             <label>
-              Status
+              {t("livestock.form.status")}
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
@@ -254,7 +284,7 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
               </select>
             </label>
             <label>
-              Health
+              {t("livestock.form.health")}
               <select
                 value={form.healthStatus}
                 onChange={(e) => setForm({ ...form, healthStatus: e.target.value })}
@@ -267,7 +297,7 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
               </select>
             </label>
             <label className="form-grid-full">
-              Notes
+              {t("common.notes")}
               <textarea
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
@@ -277,35 +307,35 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
           </div>
           {error ? <p className="form-error">{error}</p> : null}
           <Button variant="primary" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving…" : "Register livestock"}
+            {isSubmitting ? t("common.saving") : t("livestock.register")}
           </Button>
         </form>
       ) : null}
+
+      {error && !isOpen ? <p className="form-error">{error}</p> : null}
 
       <DataList
         rows={livestock}
         rowKey={(item) => item.id}
         emptyMessage={
-          farmId
-            ? "No livestock registered on this farm yet."
-            : "No livestock yet. Register herds or animals on a farm."
+          farmId ? t("livestock.empty.farm") : t("livestock.empty.global")
         }
         columns={[
           {
             key: "label",
-            label: "Label",
+            label: t("livestock.table.label"),
             render: (item) => (
               <Link className="table-link" href={`/livestock/${item.id}`}>
                 {item.label}
               </Link>
             ),
           },
-          { key: "speciesLabel", label: "Species", hideOnMobile: true },
-          { key: "farm", label: "Farm", hideOnMobile: compact },
-          { key: "headCount", label: "Head count" },
+          { key: "speciesLabel", label: t("livestock.table.species"), hideOnMobile: true },
+          { key: "farm", label: t("livestock.table.farm"), hideOnMobile: compact },
+          { key: "headCount", label: t("livestock.table.headCount") },
           {
             key: "healthLabel",
-            label: "Health",
+            label: t("livestock.table.health"),
             render: (item) => (
               <span
                 className={`status-pill ${
@@ -318,11 +348,23 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
           },
           {
             key: "details",
-            label: "Details",
+            label: t("common.details"),
             render: (item) => (
-              <Button variant="table" href={`/livestock/${item.id}`}>
-                Edit
-              </Button>
+              <>
+                <Button variant="table" href={`/livestock/${item.id}`}>
+                  {t("common.edit")}
+                </Button>{" "}
+                {canDelete ? (
+                  <Button
+                    variant="table"
+                    type="button"
+                    disabled={deletingId === item.id}
+                    onClick={() => handleRemoveLivestock(item)}
+                  >
+                    {deletingId === item.id ? t("common.removing") : t("common.remove")}
+                  </Button>
+                ) : null}
+              </>
             ),
           },
         ]}

@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { Button } from "./Button";
 import { DataList } from "./DataList";
+import { useLanguage } from "./LanguageSelector";
 
 type Farm = {
   id: string;
@@ -13,41 +16,45 @@ type Farm = {
 };
 
 export function FarmList({ farms }: { farms: Farm[] }) {
+  const { t } = useLanguage();
+
   return (
     <DataList
       rows={farms}
       rowKey={(farm) => farm.id}
-      emptyMessage="No farms yet. Add your first farm profile to begin onboarding."
+      emptyMessage={t("farms.empty")}
       columns={[
         {
           key: "name",
-          label: "Farm",
+          label: t("farms.table.farm"),
           render: (farm) => (
             <Link className="table-link" href={`/farms/${farm.id}`}>
               {farm.name}
             </Link>
           ),
         },
-        { key: "region", label: "Region" },
-        { key: "area", label: "Size", hideOnMobile: true },
-        { key: "soilType", label: "Soil", hideOnMobile: true },
+        { key: "region", label: t("farms.table.region") },
+        { key: "area", label: t("farms.table.size"), hideOnMobile: true },
+        { key: "soilType", label: t("farms.table.soil"), hideOnMobile: true },
         {
           key: "crops",
-          label: "Crops",
+          label: t("farms.table.crops"),
           render: (farm) => farm.crops.length,
           hideOnMobile: true,
         },
         {
           key: "status",
-          label: "Status",
-          render: (farm) => <span className={`status-pill ${farm.status === "Healthy" ? "healthy" : "attention"}`}>{farm.status}</span>,
+          label: t("farms.table.status"),
+          render: (farm) => (
+            <span className={`status-pill ${farm.status === "Healthy" ? "healthy" : "attention"}`}>{farm.status}</span>
+          ),
         },
         {
           key: "details",
-          label: "Details",
+          label: t("farms.table.details"),
           render: (farm) => (
             <Button variant="table" href={`/farms/${farm.id}`}>
-              Edit
+              {t("common.edit")}
             </Button>
           ),
         },

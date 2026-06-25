@@ -1,11 +1,12 @@
 "use client";
 
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { FiPlus } from "react-icons/fi";
 import { usePermissions } from "../hooks/usePermissions";
 import type { FarmListItem } from "../lib/types";
 import { Button } from "./Button";
 import { DataList } from "./DataList";
+import { useLanguage } from "./LanguageSelector";
 
 type EquipmentItem = {
   id: string;
@@ -42,6 +43,7 @@ type EquipmentRegistrarProps = {
 };
 
 export function EquipmentRegistrar({ onRegistered }: EquipmentRegistrarProps) {
+  const { t } = useLanguage();
   const { can } = usePermissions();
   const canRegister = can("canRegisterEquipment");
   const [equipment, setEquipment] = useState<EquipmentItem[]>([]);
@@ -52,6 +54,17 @@ export function EquipmentRegistrar({ onRegistered }: EquipmentRegistrarProps) {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const statusOptions = useMemo(
+    () =>
+      ["available", "in_use", "maintenance", "broken"] as const,
+    [],
+  );
+
+  const conditionOptions = useMemo(
+    () => ["new", "good", "fair", "poor"] as const,
+    [],
+  );
 
   const loadEquipment = useCallback(async () => {
     const response = await fetch("/api/equipment");
@@ -89,17 +102,17 @@ export function EquipmentRegistrar({ onRegistered }: EquipmentRegistrarProps) {
       const data = (await response.json()) as { error?: string };
 
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to register equipment.");
+        throw new Error(data.error ?? t("equipment.errors.registerFailed"));
       }
 
       setForm({ ...initialForm, farmId: farms[0]?.id ?? "" });
       setIsOpen(false);
-      setMessage("Equipment registered successfully.");
+      setMessage(t("equipment.success.registered"));
       await loadEquipment();
       onRegistered?.();
     } catch (caughtError) {
       setError(
-        caughtError instanceof Error ? caughtError.message : "Unable to register equipment."
+        caughtError instanceof Error ? caughtError.message : t("equipment.errors.registerFailed"),
       );
     } finally {
       setIsSubmitting(false);
@@ -107,23 +120,20 @@ export function EquipmentRegistrar({ onRegistered }: EquipmentRegistrarProps) {
   }
 
   if (loading) {
-    return <p className="form-hint">Loading equipment…</p>;
+    return <p className="form-hint">{t("equipment.loading")}</p>;
   }
 
   return (
     <>
       {!canRegister ? (
-        <p className="form-hint admin-only-hint">
-          Only administrators can register new equipment. You can view machinery records across your
-          farms.
-        </p>
+        <p className="form-hint admin-only-hint">{t("equipment.viewOnlyExtended")}</p>
       ) : null}
 
       {canRegister ? (
         <div className="section-toolbar">
           <Button variant="primary" type="button" onClick={() => setIsOpen((open) => !open)}>
             <FiPlus aria-hidden="true" />
-            {isOpen ? "Close form" : "Register equipment"}
+            {isOpen ? t("equipment.closeForm") : t("equipment.register")}
           </Button>
         </div>
       ) : null}
@@ -132,31 +142,31 @@ export function EquipmentRegistrar({ onRegistered }: EquipmentRegistrarProps) {
         <form className="farm-form" onSubmit={handleSubmit}>
           <div className="form-grid">
             <label>
-              Equipment name
+              {t("equipment.form.name")}
               <input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="e.g. Tractor A"
+                placeholder={t("equipment.form.namePlaceholder")}
                 required
               />
             </label>
             <label>
-              Type
+              {t("equipment.form.type")}
               <input
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value })}
-                placeholder="tractor, harvester, irrigator"
+                placeholder={t("equipment.form.typePlaceholder")}
                 required
               />
             </label>
             <label>
-              Farm
+              {t("equipment.form.farm")}
               <select
                 value={form.farmId}
                 onChange={(e) => setForm({ ...form, farmId: e.target.value })}
                 required
               >
-                <option value="">Select farm</option>
+                <option value="">{t("inventory.form.selectFarm")}</option>
                 {farms.map((farm) => (
                   <option key={farm.id} value={farm.id}>
                     {farm.name}
@@ -165,49 +175,51 @@ export function EquipmentRegistrar({ onRegistered }: EquipmentRegistrarProps) {
               </select>
             </label>
             <label>
-              Model
+              {t("equipment.form.model")}
               <input
                 value={form.model}
                 onChange={(e) => setForm({ ...form, model: e.target.value })}
-                placeholder="Optional"
+                placeholder={t("common.optional")}
               />
             </label>
             <label>
-              Serial number
+              {t("equipment.form.serial")}
               <input
                 value={form.serialNumber}
                 onChange={(e) => setForm({ ...form, serialNumber: e.target.value })}
-                placeholder="Optional"
+                placeholder={t("common.optional")}
               />
             </label>
             <label>
-              Status
+              {t("equipment.form.status")}
               <select
                 value={form.status}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
               >
-                <option value="available">Available</option>
-                <option value="in_use">In use</option>
-                <option value="maintenance">Maintenance</option>
-                <option value="broken">Broken</option>
+                {statusOptions.map((status) => (
+                  <option key={status} value={status}>
+                    {t(`equipment.status.${status}`)}
+                  </option>
+                ))}
               </select>
             </label>
             <label>
-              Condition
+              {t("equipment.form.condition")}
               <select
                 value={form.condition}
                 onChange={(e) => setForm({ ...form, condition: e.target.value })}
               >
-                <option value="new">New</option>
-                <option value="good">Good</option>
-                <option value="fair">Fair</option>
-                <option value="poor">Poor</option>
+                {conditionOptions.map((condition) => (
+                  <option key={condition} value={condition}>
+                    {t(`equipment.condition.${condition}`)}
+                  </option>
+                ))}
               </select>
             </label>
           </div>
           {error ? <p className="form-error">{error}</p> : null}
           <Button variant="primary" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving…" : "Register equipment"}
+            {isSubmitting ? t("common.saving") : t("equipment.register")}
           </Button>
         </form>
       ) : null}
@@ -218,25 +230,23 @@ export function EquipmentRegistrar({ onRegistered }: EquipmentRegistrarProps) {
         rows={equipment}
         rowKey={(item) => item.id}
         emptyMessage={
-          canRegister
-            ? "No equipment yet. Register machinery tied to a farm."
-            : "No equipment registered yet. Ask an administrator to add equipment."
+          canRegister ? t("equipment.empty.register") : t("equipment.empty.viewOnlyAdmin")
         }
         columns={[
-          { key: "name", label: "Equipment" },
-          { key: "type", label: "Type", hideOnMobile: true },
-          { key: "farm", label: "Farm", hideOnMobile: true },
+          { key: "name", label: t("equipment.table.equipment") },
+          { key: "type", label: t("equipment.form.type"), hideOnMobile: true },
+          { key: "farm", label: t("equipment.form.farm"), hideOnMobile: true },
           {
             key: "status",
-            label: "Status",
+            label: t("equipment.form.status"),
             render: (item) => (
               <span className={`status-pill ${item.status === "maintenance" ? "attention" : "healthy"}`}>
                 {item.status}
               </span>
             ),
           },
-          { key: "condition", label: "Condition", hideOnMobile: true },
-          { key: "service", label: "Next service" },
+          { key: "condition", label: t("equipment.form.condition"), hideOnMobile: true },
+          { key: "service", label: t("equipment.table.nextService") },
         ]}
       />
     </>

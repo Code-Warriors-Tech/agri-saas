@@ -1,15 +1,21 @@
+"use client";
+
 import Link from "next/link";
 import { AuthLayout } from "../../components/AuthLayout";
 import { ForgotPasswordForm } from "../../components/ForgotPasswordForm";
+import { useLanguage } from "../../components/LanguageSelector";
 
 export default function ForgotPasswordPage() {
+  const { t } = useLanguage();
+
   return (
     <AuthLayout
-      title="Reset your password"
-      subtitle="Enter your account email and we'll send a link to choose a new password."
+      title={t("auth.forgot.title")}
+      subtitle={t("auth.forgot.subtitle")}
       footer={
         <p className="auth-switch">
-          Remembered your password? <Link href="/login">Back to sign in</Link>
+          {t("auth.forgot.footerPrefix")}{" "}
+          <Link href="/login">{t("auth.forgot.footerLink")}</Link>
         </p>
       }
     >

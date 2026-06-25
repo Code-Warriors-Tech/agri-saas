@@ -4,6 +4,7 @@ import { requireAuth } from "../../../lib/api-auth";
 import { mapCrop } from "../../../lib/mappers";
 import { prisma } from "../../../lib/prisma";
 import { farmIdsForUser, farmWhereForUser } from "../../../lib/scope";
+import { isSuperAdmin } from "../../../lib/super-admin";
 
 export async function GET() {
   const auth = await requireAuth();
@@ -45,7 +46,9 @@ export async function GET() {
       }),
       user.organizationId
         ? prisma.user.count({ where: { organizationId: user.organizationId } })
-        : Promise.resolve(1),
+        : isSuperAdmin(user.role)
+          ? prisma.user.count()
+          : Promise.resolve(1),
       prisma.weatherLog.findFirst({
         where: { farmId: { in: ids } },
         orderBy: { recordedAt: "desc" },

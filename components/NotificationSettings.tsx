@@ -1,7 +1,8 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
 import { Button } from "./Button";
+import { useLanguage } from "./LanguageSelector";
 
 type NotificationPreferences = {
   irrigation: boolean;
@@ -17,9 +18,17 @@ const defaultPreferences: NotificationPreferences = {
   deliveryModes: ["Email", "In-app"],
 };
 
-const deliveryOptions = ["Email", "SMS", "WhatsApp", "In-app"];
+const deliveryOptions = ["Email", "SMS", "WhatsApp", "In-app"] as const;
 
-export function NotificationSettings() {
+const deliveryModeKeys: Record<(typeof deliveryOptions)[number], string> = {
+  Email: "notifications.channels.email",
+  SMS: "notifications.channels.sms",
+  WhatsApp: "notifications.channels.whatsapp",
+  "In-app": "notifications.channels.inApp",
+};
+
+export function NotificationSettings({ onSaved }: { onSaved?: () => void }) {
+  const { t } = useLanguage();
   const [preferences, setPreferences] = useState(defaultPreferences);
   const [draft, setDraft] = useState(defaultPreferences);
   const [isOpen, setIsOpen] = useState(false);
@@ -38,6 +47,11 @@ export function NotificationSettings() {
       })
       .catch(() => undefined);
   }, []);
+
+  const deliverySummary = useMemo(
+    () => preferences.deliveryModes.map((mode) => t(deliveryModeKeys[mode as keyof typeof deliveryModeKeys] ?? mode)).join(", "),
+    [preferences.deliveryModes, t],
+  );
 
   function toggleDeliveryMode(mode: string) {
     setDraft((current) => ({
@@ -68,18 +82,19 @@ export function NotificationSettings() {
       };
 
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to update notifications.");
+        throw new Error(data.error ?? t("notifications.errors.updateFailed"));
       }
 
       if (!data.success && !data.notification) {
-        throw new Error(data.error ?? "Unable to update notifications.");
+        throw new Error(data.error ?? t("notifications.errors.updateFailed"));
       }
 
       setPreferences(draft);
-      setMessage(data.message ?? "Notification preferences updated.");
+      setMessage(data.message ?? t("notifications.success"));
       setIsOpen(false);
+      onSaved?.();
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Unable to update notifications.");
+      setError(caughtError instanceof Error ? caughtError.message : t("notifications.errors.updateFailed"));
     } finally {
       setIsSubmitting(false);
     }
@@ -97,13 +112,11 @@ export function NotificationSettings() {
     <div className="notification-settings">
       <div className="subscription-summary">
         <div>
-          <strong>Notifications</strong>
-          <p>
-            {enabledCount} alert types enabled via {preferences.deliveryModes.join(", ")}.
-          </p>
+          <strong>{t("notifications.title")}</strong>
+          <p>{t("notifications.summary", { count: enabledCount, channels: deliverySummary })}</p>
         </div>
         <Button variant="primary" type="button" onClick={() => setIsOpen((open) => !open)}>
-          Edit notifications
+          {t("notifications.edit")}
         </Button>
       </div>
 
@@ -112,8 +125,8 @@ export function NotificationSettings() {
           <div className="toggle-list">
             <label className="toggle-row">
               <span>
-                <strong>Irrigation alerts</strong>
-                <em>Moisture and watering reminders.</em>
+                <strong>{t("notifications.types.irrigation")}</strong>
+                <em>{t("notifications.types.irrigationDesc")}</em>
               </span>
               <input
                 type="checkbox"
@@ -124,16 +137,16 @@ export function NotificationSettings() {
 
             <label className="toggle-row">
               <span>
-                <strong>Harvest alerts</strong>
-                <em>Readiness windows and harvest tasks.</em>
+                <strong>{t("notifications.types.harvest")}</strong>
+                <em>{t("notifications.types.harvestDesc")}</em>
               </span>
               <input type="checkbox" checked={draft.harvest} onChange={(event) => setDraft({ ...draft, harvest: event.target.checked })} />
             </label>
 
             <label className="toggle-row">
               <span>
-                <strong>Inventory alerts</strong>
-                <em>Seed, fertilizer, and equipment updates.</em>
+                <strong>{t("notifications.types.inventory")}</strong>
+                <em>{t("notifications.types.inventoryDesc")}</em>
               </span>
               <input
                 type="checkbox"
@@ -144,7 +157,7 @@ export function NotificationSettings() {
           </div>
 
           <fieldset className="delivery-field">
-            <legend>Notification channels (select all that apply)</legend>
+            <legend>{t("notifications.channelsLegend")}</legend>
             <div className="delivery-mode-grid">
               {deliveryOptions.map((mode) => (
                 <label key={mode} className="auth-check">
@@ -153,7 +166,7 @@ export function NotificationSettings() {
                     checked={draft.deliveryModes.includes(mode)}
                     onChange={() => toggleDeliveryMode(mode)}
                   />
-                  {mode}
+                  {t(deliveryModeKeys[mode])}
                 </label>
               ))}
             </div>
@@ -163,10 +176,10 @@ export function NotificationSettings() {
 
           <div className="form-actions">
             <Button type="button" onClick={cancelEdit}>
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button variant="primary" type="submit" disabled={isSubmitting || draft.deliveryModes.length === 0}>
-              {isSubmitting ? "Saving..." : "Save notifications"}
+              {isSubmitting ? t("notifications.saving") : t("notifications.save")}
             </Button>
           </div>
         </form>

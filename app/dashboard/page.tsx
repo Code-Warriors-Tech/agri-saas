@@ -19,10 +19,13 @@ import {
   FiActivity,
 } from "react-icons/fi";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { OnboardingChecklist } from "../../components/OnboardingChecklist";
 import { RoleBadge } from "../../components/RoleBadge";
 import { useAuth } from "../../components/AuthProvider";
-import { canAccess, ROLE_SUMMARIES, type RoleKey } from "../../lib/permissions";
+import { useLanguage } from "../../components/LanguageSelector";
+import { canAccess } from "../../lib/permissions";
+import { getRoleSummary, getDateLocale } from "../../lib/i18n";
 import { formatNaira } from "../../lib/format";
 
 type DashboardData = {
@@ -114,7 +117,9 @@ const emptyDashboard: DashboardData = {
 };
 
 export default function DashboardPage() {
+  const router = useRouter();
   const { user } = useAuth();
+  const { t, locale } = useLanguage();
   const [mounted, setMounted] = useState(false);
   const [data, setData] = useState<DashboardData>(emptyDashboard);
   const [loading, setLoading] = useState(true);
@@ -124,18 +129,37 @@ export default function DashboardPage() {
   const canManageFarms = canAccess(role, "canManageFarms");
 
   useEffect(() => {
+    if (user?.role === "SUPER_ADMIN") {
+      router.replace("/admin");
+    }
+  }, [router, user?.role]);
+
+  useEffect(() => {
+    if (user?.role === "SUPER_ADMIN") {
+      return;
+    }
+
     setMounted(true);
     fetch("/api/dashboard")
       .then((res) => (res.ok ? res.json() : emptyDashboard))
       .then((payload) => setData({ ...emptyDashboard, ...payload }))
       .finally(() => setLoading(false));
-  }, []);
+  }, [user?.role]);
+
+  if (user?.role === "SUPER_ADMIN") {
+    return (
+      <div className="dashboard-loading">
+        <div className="loading-spinner"></div>
+        <p>{t("admin.loading")}</p>
+      </div>
+    );
+  }
 
   if (!mounted || loading) {
     return (
       <div className="dashboard-loading">
         <div className="loading-spinner"></div>
-        <p>Loading dashboard...</p>
+        <p>{t("dashboard.loading")}</p>
       </div>
     );
   }
@@ -147,42 +171,41 @@ export default function DashboardPage() {
       <section className="dashboard-header">
         <div>
           <div className="page-header-title-row">
-            <h1>Welcome back, {user?.name?.split(" ")[0] || "Farmer"}!</h1>
+            <h1>{t("dashboard.welcome", { name: user?.name?.split(" ")[0] || t("dashboard.defaultName") })}</h1>
             <RoleBadge />
           </div>
           <p>
-            {ROLE_SUMMARIES[(role ?? "VIEWER") as RoleKey] ??
-              "Centralized overview of crop status, weather, inventory, tasks, and revenue."}
+            {getRoleSummary(locale, role) ?? t("dashboard.overviewFallback")}
           </p>
           <div className="quick-actions" style={{ marginTop: 16 }}>
             {canAccess(role, "canManageUsers") ? (
               <Link href="/team#invite" className="quick-action-btn">
-                <FiUsers /> Invite member
+                <FiUsers /> {t("dashboard.quickActions.invite")}
               </Link>
             ) : null}
             {canManageFarms ? (
               <Link href="/farms" className="quick-action-btn">
-                <FiPlus /> Add farm
+                <FiPlus /> {t("dashboard.quickActions.addFarm")}
               </Link>
             ) : null}
             {canAccess(role, "canManageLivestock") ? (
               <Link href="/livestock" className="quick-action-btn">
-                <FiActivity /> Livestock
+                <FiActivity /> {t("dashboard.quickActions.livestock")}
               </Link>
             ) : null}
             {canAccess(role, "canManageTasks") ? (
               <Link href="/tasks" className="quick-action-btn">
-                <FiClock /> View tasks
+                <FiClock /> {t("dashboard.quickActions.tasks")}
               </Link>
             ) : null}
             <Link href="/notifications" className="quick-action-btn">
-              <FiAlertTriangle /> Alerts
+              <FiAlertTriangle /> {t("dashboard.quickActions.alerts")}
             </Link>
           </div>
         </div>
         <div className="header-actions">
           <span className="date-display">
-            {new Date().toLocaleDateString("en-US", {
+            {new Date().toLocaleDateString(getDateLocale(locale), {
               weekday: "long",
               year: "numeric",
               month: "long",
@@ -208,7 +231,7 @@ export default function DashboardPage() {
           </div>
           <div className="stat-content">
             <span className="stat-value">{data.stats.totalFarms}</span>
-            <span className="stat-label">Active Farms</span>
+            <span className="stat-label">{t("dashboard.stats.activeFarms")}</span>
           </div>
           <Link href="/farms" className="stat-link">
             <FiArrowRight />
@@ -221,7 +244,7 @@ export default function DashboardPage() {
           </div>
           <div className="stat-content">
             <span className="stat-value">{data.stats.plantedFields}</span>
-            <span className="stat-label">Fields</span>
+            <span className="stat-label">{t("dashboard.stats.fields")}</span>
           </div>
           <Link href="/farms" className="stat-link">
             <FiArrowRight />
@@ -235,7 +258,7 @@ export default function DashboardPage() {
             </div>
             <div className="stat-content">
               <span className="stat-value">{data.stats.totalLivestockHeads ?? 0}</span>
-              <span className="stat-label">Livestock (heads)</span>
+              <span className="stat-label">{t("dashboard.stats.livestockHeads")}</span>
             </div>
             <Link href="/livestock" className="stat-link">
               <FiArrowRight />
@@ -249,7 +272,7 @@ export default function DashboardPage() {
           </div>
           <div className="stat-content">
             <span className="stat-value">{data.stats.estimatedYield}</span>
-            <span className="stat-label">Est. Yield (tons)</span>
+            <span className="stat-label">{t("dashboard.stats.estYield")}</span>
           </div>
           {showAnalytics ? (
             <Link href="/analytics" className="stat-link">
@@ -264,7 +287,7 @@ export default function DashboardPage() {
           </div>
           <div className="stat-content">
             <span className="stat-value">{data.stats.pendingTasks}</span>
-            <span className="stat-label">Pending Tasks</span>
+            <span className="stat-label">{t("dashboard.stats.pendingTasks")}</span>
           </div>
           <Link href="/tasks" className="stat-link">
             <FiArrowRight />
@@ -277,7 +300,7 @@ export default function DashboardPage() {
           </div>
           <div className="stat-content">
             <span className="stat-value">{data.stats.lowInventoryItems}</span>
-            <span className="stat-label">Low Stock Items</span>
+            <span className="stat-label">{t("dashboard.stats.lowStock")}</span>
           </div>
           <Link href="/inventory" className="stat-link">
             <FiArrowRight />
@@ -290,7 +313,7 @@ export default function DashboardPage() {
           </div>
           <div className="stat-content">
             <span className="stat-value">{data.stats.teamMembers}</span>
-            <span className="stat-label">Team Members</span>
+            <span className="stat-label">{t("dashboard.stats.teamMembers")}</span>
           </div>
           <Link href="/team" className="stat-link">
             <FiArrowRight />
@@ -302,10 +325,10 @@ export default function DashboardPage() {
         {showRevenue ? (
           <section className="widget revenue-widget">
             <div className="widget-header">
-              <h3>Revenue Snapshot</h3>
+              <h3>{t("dashboard.widgets.revenue")}</h3>
               {showAnalytics ? (
                 <Link href="/analytics" className="widget-link">
-                  Full report
+                  {t("dashboard.widgetLinks.fullReport")}
                 </Link>
               ) : null}
             </div>
@@ -315,20 +338,20 @@ export default function DashboardPage() {
             </div>
             <div className="revenue-breakdown">
               <div className="revenue-item">
-                <span>Crop sales</span>
+                <span>{t("dashboard.revenue.cropSales")}</span>
                 <strong>{formatNaira(data.revenue.cropSales)}</strong>
               </div>
               <div className="revenue-item">
-                <span>Grants</span>
+                <span>{t("dashboard.revenue.grants")}</span>
                 <strong>{formatNaira(data.revenue.grants)}</strong>
               </div>
               <div className="revenue-item">
-                <span>Other income</span>
+                <span>{t("dashboard.revenue.other")}</span>
                 <strong>{formatNaira(data.revenue.other)}</strong>
               </div>
               <div className="revenue-item">
                 <span>
-                  <FiDollarSign style={{ display: "inline", verticalAlign: "middle" }} /> Season target
+                  <FiDollarSign style={{ display: "inline", verticalAlign: "middle" }} /> {t("dashboard.revenue.seasonTarget")}
                 </span>
                 <strong>{formatNaira(data.revenue.seasonTarget)}</strong>
               </div>
@@ -338,7 +361,7 @@ export default function DashboardPage() {
 
         <section className="widget weather-widget">
           <div className="widget-header">
-            <h3>Weather Overview</h3>
+            <h3>{t("dashboard.widgets.weather")}</h3>
             {data.weather ? (
               <span className="widget-location">
                 <FiMapPin /> {data.weather.location}
@@ -358,29 +381,29 @@ export default function DashboardPage() {
               </div>
               <div className="weather-details">
                 <div className="weather-detail">
-                  <span className="detail-label">Humidity</span>
+                  <span className="detail-label">{t("dashboard.weather.humidity")}</span>
                   <span className="detail-value">{data.weather.humidity}%</span>
                 </div>
                 <div className="weather-detail">
-                  <span className="detail-label">Wind Speed</span>
+                  <span className="detail-label">{t("dashboard.weather.windSpeed")}</span>
                   <span className="detail-value">{data.weather.windSpeed} km/h</span>
                 </div>
               </div>
             </div>
           ) : (
-            <p className="form-hint">No weather logs yet. Record weather on a farm to see data here.</p>
+            <p className="form-hint">{t("dashboard.empty.noWeather")}</p>
           )}
         </section>
 
         <section className="widget crop-status-widget">
           <div className="widget-header">
-            <h3>Crop Status</h3>
+            <h3>{t("dashboard.widgets.cropStatus")}</h3>
             <Link href="/crops" className="widget-link">
-              View All
+              {t("dashboard.widgetLinks.viewAll")}
             </Link>
           </div>
           {data.cropStatus.length === 0 ? (
-            <p className="form-hint">No crops linked to your farms yet.</p>
+            <p className="form-hint">{t("dashboard.empty.noCrops")}</p>
           ) : (
             <div className="crop-status-list">
               {data.cropStatus.map((crop) => (
@@ -407,15 +430,15 @@ export default function DashboardPage() {
 
         <section className="widget yield-widget">
           <div className="widget-header">
-            <h3>Yield Trends</h3>
+            <h3>{t("dashboard.widgets.yieldTrends")}</h3>
             {showAnalytics ? (
               <Link href="/analytics" className="widget-link">
-                View Report
+                {t("dashboard.widgetLinks.viewReport")}
               </Link>
             ) : null}
           </div>
           {data.yieldTrends.length === 0 ? (
-            <p className="form-hint">Log harvests to build yield trends.</p>
+            <p className="form-hint">{t("dashboard.empty.noYield")}</p>
           ) : (
             <div className="yield-chart">
               <div className="chart-container">
@@ -434,13 +457,13 @@ export default function DashboardPage() {
 
         <section className="widget inventory-widget">
           <div className="widget-header">
-            <h3>Inventory Alerts</h3>
+            <h3>{t("dashboard.widgets.inventoryAlerts")}</h3>
             <Link href="/inventory" className="widget-link">
-              Manage
+              {t("dashboard.widgetLinks.manage")}
             </Link>
           </div>
           {data.inventoryAlerts.length === 0 ? (
-            <p className="form-hint">No low-stock alerts.</p>
+            <p className="form-hint">{t("dashboard.empty.noInventory")}</p>
           ) : (
             <div className="inventory-alerts-list">
               {data.inventoryAlerts.map((item) => (
@@ -462,13 +485,13 @@ export default function DashboardPage() {
 
         <section className="widget tasks-widget">
           <div className="widget-header">
-            <h3>Upcoming Tasks</h3>
+            <h3>{t("dashboard.widgets.upcomingTasks")}</h3>
             <Link href="/tasks" className="widget-link">
-              View All
+              {t("dashboard.widgetLinks.viewAll")}
             </Link>
           </div>
           {data.upcomingTasks.length === 0 ? (
-            <p className="form-hint">No upcoming tasks.</p>
+            <p className="form-hint">{t("dashboard.empty.noTasks")}</p>
           ) : (
             <div className="tasks-list">
               {data.upcomingTasks.map((task) => (
@@ -493,10 +516,10 @@ export default function DashboardPage() {
 
         <section className="widget activity-widget">
           <div className="widget-header">
-            <h3>Recent Activity</h3>
+            <h3>{t("dashboard.widgets.recentActivity")}</h3>
           </div>
           {data.recentActivities.length === 0 ? (
-            <p className="form-hint">No recent field activities.</p>
+            <p className="form-hint">{t("dashboard.empty.noActivity")}</p>
           ) : (
             <div className="activity-list">
               {data.recentActivities.map((activity) => (

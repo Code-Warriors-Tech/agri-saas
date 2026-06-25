@@ -1,10 +1,10 @@
 "use client";
 
 import { SessionProvider, useSession, signIn, signOut } from "next-auth/react";
-import type { WorkforceRole } from "../lib/roles";
+import type { AppRole } from "../lib/roles";
 import { ReactNode, createContext, useContext, useEffect, useMemo, useState } from "react";
 
-import { mapLoginError } from "../lib/auth-messages";
+import { mapLoginError, INCORRECT_CREDENTIALS_MESSAGE } from "../lib/auth-messages";
 import { readApiResponse } from "../lib/api-response";
 
 export { useSession, signIn, signOut } from "next-auth/react";
@@ -26,8 +26,15 @@ export interface AuthUser {
   email: string | null;
   image?: string | null;
   id?: string;
-  role?: WorkforceRole;
+  role?: AppRole;
   organizationId?: string | null;
+  organization?: {
+    id: string;
+    name: string;
+    slug: string;
+    plan: string;
+    status: string;
+  } | null;
 }
 
 type AuthContextValue = {
@@ -69,6 +76,7 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
         id: session.user.id,
         role: session.user.role,
         organizationId: session.user.organizationId,
+        organization: session.user.organization ?? null,
       });
     } else if (status === "unauthenticated") {
       setUser(null);
@@ -87,6 +95,9 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
         const result = await signIn("credentials", { email, password, redirect: false });
         if (result?.error) {
           throw new Error(mapLoginError(result.error));
+        }
+        if (result?.ok === false) {
+          throw new Error(INCORRECT_CREDENTIALS_MESSAGE);
         }
       },
       signup: async ({

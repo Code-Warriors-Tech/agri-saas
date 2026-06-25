@@ -75,6 +75,7 @@ export function mapTaskRow(
   task: Task & { assignedTo?: { name: string } | null }
 ) {
   return {
+    id: task.id,
     title: task.title,
     owner: task.assignedTo?.name ?? "Unassigned",
     due: formatDate(task.dueDate),

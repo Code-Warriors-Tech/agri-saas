@@ -35,6 +35,7 @@ model Organization {
 // USER & AUTHENTICATION
 // ============================================
 enum UserRole {
+  SUPER_ADMIN // Platform operator — full cross-tenant access
   ADMIN       // Full platform access (organization owner)
   FARM_MANAGER // Manage farm operations
   STAFF       // Operational input only

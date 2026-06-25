@@ -2,12 +2,14 @@
 
 import { useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { FiEye, FiEyeOff, FiLock } from "react-icons/fi";
+import { useLanguage } from "./LanguageSelector";
 
 type PasswordInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
   icon?: ReactNode;
 };
 
 export function PasswordInput({ icon, className, ...props }: PasswordInputProps) {
+  const { t } = useLanguage();
   const [visible, setVisible] = useState(false);
 
   return (
@@ -18,7 +20,7 @@ export function PasswordInput({ icon, className, ...props }: PasswordInputProps)
         type="button"
         className="password-toggle"
         onClick={() => setVisible((current) => !current)}
-        aria-label={visible ? "Hide password" : "Show password"}
+        aria-label={visible ? t("common.hidePassword") : t("common.showPassword")}
         tabIndex={-1}
       >
         {visible ? <FiEyeOff aria-hidden="true" /> : <FiEye aria-hidden="true" />}

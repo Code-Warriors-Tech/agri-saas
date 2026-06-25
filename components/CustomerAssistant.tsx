@@ -1,34 +1,35 @@
 "use client";
 
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { FiMessageCircle, FiX } from "react-icons/fi";
 import { Button } from "./Button";
+import { useLanguage } from "./LanguageSelector";
 
 type ChatMessage = {
   role: "assistant" | "user";
   content: string;
 };
 
-const starterMessages: ChatMessage[] = [
-  {
-    role: "assistant",
-    content:
-      "Hi, I am your AgriSaaS assistant. Ask me about farms, crops, subscriptions, or what needs attention today.",
-  },
-];
-
-const quickPrompts = [
-  "Which farms need attention?",
-  "Summarize crop actions",
-  "How do I manage my subscription?",
-];
-
 export function CustomerAssistant() {
+  const { t, locale } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
+  const starterMessages = useMemo<ChatMessage[]>(
+    () => [{ role: "assistant", content: t("assistant.greeting") }],
+    [t],
+  );
   const [messages, setMessages] = useState<ChatMessage[]>(starterMessages);
   const [input, setInput] = useState("");
   const [isSending, setIsSending] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const quickPrompts = useMemo(
+    () => [t("assistant.prompt.farms"), t("assistant.prompt.crops"), t("assistant.prompt.subscription")],
+    [t],
+  );
+
+  useEffect(() => {
+    setMessages([{ role: "assistant", content: t("assistant.greeting") }]);
+  }, [t]);
 
   async function sendMessage(message: string) {
     const trimmed = message.trim();
@@ -46,7 +47,7 @@ export function CustomerAssistant() {
       const response = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: nextMessages }),
+        body: JSON.stringify({ messages: nextMessages, locale }),
       });
 
       if (!response.ok) {
@@ -54,14 +55,14 @@ export function CustomerAssistant() {
       }
 
       const data = (await response.json()) as { reply?: string };
-      setMessages([...nextMessages, { role: "assistant", content: data.reply ?? "I could not prepare a response." }]);
+      setMessages([
+        ...nextMessages,
+        { role: "assistant", content: data.reply ?? t("assistant.error.noResponse") },
+      ]);
     } catch {
       setMessages([
         ...nextMessages,
-        {
-          role: "assistant",
-          content: "I am having trouble responding right now. Please try again in a moment.",
-        },
+        { role: "assistant", content: t("assistant.error.trouble") },
       ]);
     } finally {
       setIsSending(false);
@@ -81,13 +82,13 @@ export function CustomerAssistant() {
   return (
     <div className="assistant">
       {isOpen ? (
-        <section className="assistant-panel" aria-label="Customer assistant">
+        <section className="assistant-panel" aria-label={t("assistant.title")}>
           <header className="assistant-header">
             <div>
-              <strong>Farm Chat Assistant</strong>
-              <span>Online</span>
+              <strong>{t("assistant.title")}</strong>
+              <span>{t("assistant.statusOnline")}</span>
             </div>
-            <Button variant="icon" type="button" onClick={() => setIsOpen(false)} aria-label="Close chat">
+            <Button variant="icon" type="button" onClick={() => setIsOpen(false)} aria-label={t("assistant.closeAria")}>
               <FiX aria-hidden="true" />
             </Button>
           </header>
@@ -98,7 +99,7 @@ export function CustomerAssistant() {
                 {message.content}
               </div>
             ))}
-            {isSending ? <div className="assistant-message bot">Thinking...</div> : null}
+            {isSending ? <div className="assistant-message bot">{t("assistant.thinking")}</div> : null}
           </div>
 
           <div className="assistant-prompts">
@@ -114,16 +115,16 @@ export function CustomerAssistant() {
               ref={inputRef}
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask a question..."
-              aria-label="Message"
+              placeholder={t("assistant.inputPlaceholder")}
+              aria-label={t("assistant.inputPlaceholder")}
             />
             <Button variant="primary" type="submit" disabled={isSending || !input.trim()}>
-              Send
+              {t("assistant.send")}
             </Button>
           </form>
         </section>
       ) : (
-        <Button variant="launcher" type="button" onClick={openAssistant} aria-label="Open chat assistant">
+        <Button variant="launcher" type="button" onClick={openAssistant} aria-label={t("assistant.openAria")}>
           <FiMessageCircle aria-hidden="true" />
         </Button>
       )}

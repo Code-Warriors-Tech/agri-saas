@@ -1,19 +1,23 @@
 "use client";
 
+import { getRoleLabel } from "../lib/i18n";
 import { usePermissions } from "../hooks/usePermissions";
-import { formatRole } from "../lib/permissions";
+import { useLanguage } from "./LanguageSelector";
 
 export function ReadOnlyBanner() {
-  const { isReadOnly, roleLabel } = usePermissions();
+  const { isReadOnly, role } = usePermissions();
+  const { t, locale } = useLanguage();
 
   if (!isReadOnly) {
     return null;
   }
 
+  const roleLabel = getRoleLabel(locale, role);
+
   return (
     <div className="read-only-banner" role="status">
-      <strong>Read-only mode</strong>
-      <span>You are signed in as {roleLabel}. You can view data but cannot make changes.</span>
+      <strong>{t("readOnly.title")}</strong>
+      <span>{t("readOnly.message", { role: roleLabel })}</span>
     </div>
   );
 }

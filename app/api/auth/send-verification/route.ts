@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
+import { mapDatabaseError } from "../../../../lib/prisma-errors";
 import { prisma } from "../../../../lib/prisma";
-import { generateSecureToken } from "../../../../lib/security";
-import { buildAppUrl, sendEmail } from "../../../../lib/email";
+import { enforceRateLimit } from "../../../../lib/rate-limit";
+import { createAndSendEmailOtp } from "../../../../lib/send-email-otp";
+
+const GENERIC_SUCCESS =
+  "If an account exists for that email, we sent a verification code. Check your inbox.";
 
 export async function POST(request: Request) {
+  const rateLimited = enforceRateLimit(request, "send-verification", 5, 60 * 60 * 1000);
+  if (rateLimited) {
+    return rateLimited;
+  }
+
   try {
     const body = (await request.json()) as { email?: string };
     const email = body.email?.trim().toLowerCase();
@@ -14,33 +23,24 @@ export async function POST(request: Request) {
 
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) {
-      return NextResponse.json({ success: true, message: "If an account exists, a verification email was sent." });
+      return NextResponse.json({ success: true, message: GENERIC_SUCCESS });
     }
 
     if (user.emailVerified) {
       return NextResponse.json({ success: true, message: "Email is already verified." });
     }
 
-    const token = generateSecureToken(32);
-    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await createAndSendEmailOtp(email, user.name, request);
 
-    await prisma.verificationToken.deleteMany({ where: { identifier: email } });
-    await prisma.verificationToken.create({
-      data: { identifier: email, token, expires },
+    return NextResponse.json({
+      success: true,
+      message: "Verification code sent. Check your inbox (and spam folder).",
     });
-
-    const verifyUrl = buildAppUrl(`/verify-email?token=${encodeURIComponent(token)}`, request);
-
-    await sendEmail({
-      to: email,
-      subject: "Verify your AgriSaaS account",
-      html: `<p>Hi ${user.name},</p><p>Please verify your email to access AgriSaaS:</p><p><a href="${verifyUrl}">Verify email</a></p><p>This link expires in 24 hours.</p>`,
-      text: `Verify your AgriSaaS account: ${verifyUrl}`,
-    });
-
-    return NextResponse.json({ success: true, message: "Verification email sent." });
   } catch (error) {
     console.error("[send-verification]", error);
-    return NextResponse.json({ error: "Unable to send verification email." }, { status: 500 });
+    return NextResponse.json(
+      { error: mapDatabaseError(error, "Unable to send verification code.") },
+      { status: 500 },
+    );
   }
 }

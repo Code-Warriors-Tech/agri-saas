@@ -1,8 +1,9 @@
-import { FREE_PLAN_MAX_USERS } from "../../../lib/invitations";
 import { NextResponse } from "next/server";
 import { requireAuth, requirePermission } from "../../../lib/api-auth";
-import { isSelfServicePlan } from "../../../lib/security";
+import { isFlutterwaveConfigured } from "../../../lib/flutterwave";
 import { prisma } from "../../../lib/prisma";
+import { isSelfServicePlan } from "../../../lib/security";
+import { activateSubscriptionPlan } from "../../../lib/subscription-service";
 
 export async function GET() {
   try {
@@ -31,7 +32,7 @@ export async function GET() {
     return NextResponse.json({
       subscription,
       effectivePlan: orgPlan,
-      billingEnabled: false,
+      billingEnabled: isFlutterwaveConfigured(),
     });
   } catch {
     return NextResponse.json({ error: "Unable to fetch subscription." }, { status: 500 });
@@ -55,37 +56,19 @@ export async function POST(request: Request) {
     if (!isSelfServicePlan(plan)) {
       return NextResponse.json(
         {
-          error:
-            "Paid plans are not available for self-service checkout yet. Contact support to upgrade to Pro or Enterprise.",
+          error: isFlutterwaveConfigured()
+            ? "Use Flutterwave checkout to upgrade to Pro."
+            : "Paid plans are not available for self-service checkout yet. Contact support to upgrade to Pro or Enterprise.",
         },
-        { status: 402 }
+        { status: 402 },
       );
     }
 
-    await prisma.subscription.updateMany({
-      where: { userId: auth.user!.id, status: "active" },
-      data: { status: "cancelled" },
+    const subscription = await activateSubscriptionPlan({
+      userId: auth.user!.id,
+      organizationId: auth.user!.organizationId,
+      plan: "free",
     });
-
-    const subscription = await prisma.subscription.create({
-      data: {
-        plan: "free",
-        status: "active",
-        userId: auth.user!.id,
-        organizationId: auth.user!.organizationId,
-      },
-    });
-
-    if (auth.user!.organizationId) {
-      await prisma.organization.update({
-        where: { id: auth.user!.organizationId },
-        data: {
-          plan: "free",
-          maxUsers: FREE_PLAN_MAX_USERS,
-          maxFarms: 3,
-        },
-      });
-    }
 
     return NextResponse.json({
       success: true,
@@ -99,7 +82,7 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json(
       { success: false, error: "Unable to update subscription." },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

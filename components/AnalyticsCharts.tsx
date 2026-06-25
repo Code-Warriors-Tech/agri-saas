@@ -1,4 +1,7 @@
+"use client";
+
 import type { CropAreaPoint, YieldTrendPoint } from "../lib/types";
+import { useLanguage } from "./LanguageSelector";
 
 type AnalyticsChartsProps = {
   yieldTrends: YieldTrendPoint[];
@@ -24,6 +27,7 @@ function buildLinePoints(data: YieldTrendPoint[]) {
 }
 
 export function AnalyticsCharts({ yieldTrends, cropAreas }: AnalyticsChartsProps) {
+  const { t } = useLanguage();
   const linePoints = buildLinePoints(yieldTrends);
   const linePath = linePoints.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x} ${point.y}`).join(" ");
   const maxHectares = Math.max(...cropAreas.map((item) => item.hectares), 1);
@@ -33,12 +37,12 @@ export function AnalyticsCharts({ yieldTrends, cropAreas }: AnalyticsChartsProps
       <article className="analytics-card">
         <div className="chart-header">
           <div>
-            <h2>Yield trend</h2>
-            <p>Estimated production across the current season (Nigeria).</p>
+            <h2>{t("analytics.charts.yieldTitle")}</h2>
+            <p>{t("analytics.charts.yieldDesc")}</p>
           </div>
         </div>
 
-        <svg className="line-chart" viewBox="0 0 520 220" role="img" aria-label="Yield trend from January to June">
+        <svg className="line-chart" viewBox="0 0 520 220" role="img" aria-label={t("analytics.charts.yieldAria")}>
           <path className="chart-grid-line" d="M 32 48 H 488" />
           <path className="chart-grid-line" d="M 32 110 H 488" />
           <path className="chart-grid-line" d="M 32 172 H 488" />
@@ -57,13 +61,13 @@ export function AnalyticsCharts({ yieldTrends, cropAreas }: AnalyticsChartsProps
       <article className="analytics-card">
         <div className="chart-header">
           <div>
-            <h2>Crop area</h2>
-            <p>Hectares currently allocated by crop type.</p>
+            <h2>{t("analytics.charts.areaTitle")}</h2>
+            <p>{t("analytics.charts.areaDesc")}</p>
           </div>
           <strong>{cropAreas.reduce((total, item) => total + item.hectares, 0)} ha</strong>
         </div>
 
-        <div className="bar-chart" role="img" aria-label="Crop area by hectares">
+        <div className="bar-chart" role="img" aria-label={t("analytics.charts.areaDesc")}>
           {cropAreas.map((item) => (
             <div className="bar-row" key={item.crop}>
               <div className="bar-meta">

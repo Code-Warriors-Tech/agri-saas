@@ -7,8 +7,11 @@ import { canAccessRoute, getDefaultRouteForRole } from "../lib/permissions";
 import { AuthProvider, useAuth } from "./AuthProvider";
 import { AccessDenied } from "./AccessDenied";
 import { CustomerAssistant } from "./CustomerAssistant";
-import { LanguageProvider } from "./LanguageSelector";
+import { InAppNotificationBell } from "./InAppNotificationBell";
+import { LanguageProvider, useLanguage } from "./LanguageSelector";
+import { NotificationProvider } from "./NotificationProvider";
 import { Sidebar } from "./Sidebar";
+import { SuspendedOrgBanner } from "./SuspendedOrgBanner";
 
 const authRoutes = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"];
 
@@ -16,7 +19,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
       <LanguageProvider>
-        <AppShellContent>{children}</AppShellContent>
+        <NotificationProvider>
+          <AppShellContent>{children}</AppShellContent>
+        </NotificationProvider>
       </LanguageProvider>
     </AuthProvider>
   );
@@ -26,6 +31,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated, isReady, user } = useAuth();
+  const { t } = useLanguage();
   const isAuthRoute = authRoutes.some((route) => pathname === route);
   const routeAllowed = canAccessRoute(pathname, user?.role);
 
@@ -49,7 +55,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
       <div className="auth-shell auth-shell-loading">
         <div className="auth-status" role="status">
           <span className="auth-spinner" aria-hidden="true" />
-          Loading workspace…
+          {t("shell.loadingWorkspace")}
         </div>
       </div>
     );
@@ -63,9 +69,15 @@ function AppShellContent({ children }: { children: ReactNode }) {
     <>
       <div className="app-shell">
         <Sidebar />
-        <main className="content">
-          {routeAllowed ? children : <AccessDenied role={user?.role} />}
-        </main>
+        <div className="app-main">
+          <header className="app-top-bar">
+            <InAppNotificationBell />
+          </header>
+          <SuspendedOrgBanner />
+          <main className="content">
+            {routeAllowed ? children : <AccessDenied role={user?.role} />}
+          </main>
+        </div>
       </div>
       <CustomerAssistant />
     </>

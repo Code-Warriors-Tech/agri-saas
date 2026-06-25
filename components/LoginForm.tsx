@@ -9,13 +9,16 @@ import { AuthAlert } from "./AuthAlert";
 import { AuthField } from "./AuthField";
 import { Button } from "./Button";
 import { GoogleSignInButton } from "./GoogleSignInButton";
+import { useLanguage } from "./LanguageSelector";
 import { PasswordInput } from "./PasswordInput";
-import { mapLoginError } from "../lib/auth-messages";
+import { EMAIL_NOT_VERIFIED_MESSAGE, mapLoginError } from "../lib/auth-messages";
 
 export function LoginForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
   const passwordReset = searchParams.get("reset") === "success";
+  const emailVerified = searchParams.get("verified") === "success";
   const { login } = useAuth();
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -30,7 +33,7 @@ export function LoginForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boole
     const password = String(formData.get("password") ?? "");
 
     if (!email.trim() || !password.trim()) {
-      setError("Enter your email and password.");
+      setError(t("auth.login.validationRequired"));
       setIsSubmitting(false);
       return;
     }
@@ -39,8 +42,13 @@ export function LoginForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boole
       await login({ email, password });
       router.replace("/dashboard");
     } catch (caughtError) {
-      const message = caughtError instanceof Error ? caughtError.message : "Unable to sign in.";
-      setError(mapLoginError(message));
+      const message = caughtError instanceof Error ? caughtError.message : t("auth.login.errorSignIn");
+      const mapped = mapLoginError(message);
+      if (mapped === EMAIL_NOT_VERIFIED_MESSAGE) {
+        router.replace(`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`);
+        return;
+      }
+      setError(mapped);
       setIsSubmitting(false);
     }
   }
@@ -48,36 +56,39 @@ export function LoginForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boole
   return (
     <>
       {passwordReset ? (
-        <AuthAlert variant="success">Your password was updated. Sign in with your new password.</AuthAlert>
+        <AuthAlert variant="success">{t("auth.login.passwordResetSuccess")}</AuthAlert>
+      ) : null}
+      {emailVerified ? (
+        <AuthAlert variant="success">{t("auth.login.emailVerifiedSuccess")}</AuthAlert>
       ) : null}
       {showGoogleOAuth ? (
         <div className="auth-social">
           <GoogleSignInButton />
           <div className="auth-divider" role="presentation">
-            <span>or sign in with email</span>
+            <span>{t("auth.login.orEmail")}</span>
           </div>
         </div>
       ) : null}
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
-        <AuthField label="Email address" htmlFor="login-email" icon={<FiMail aria-hidden="true" />} required>
+        <AuthField label={t("auth.email")} htmlFor="login-email" icon={<FiMail aria-hidden="true" />} required>
           <input
             id="login-email"
             type="email"
             name="email"
             autoComplete="email"
-            placeholder="you@farm.com"
+            placeholder={t("auth.emailPlaceholder")}
             required
             aria-invalid={Boolean(error)}
           />
         </AuthField>
 
-        <AuthField label="Password" htmlFor="login-password" required unwrapped>
+        <AuthField label={t("auth.password")} htmlFor="login-password" required unwrapped>
           <PasswordInput
             id="login-password"
             name="password"
             autoComplete="current-password"
-            placeholder="Enter your password"
+            placeholder={t("auth.passwordPlaceholder")}
             required
             aria-invalid={Boolean(error)}
           />
@@ -86,15 +97,15 @@ export function LoginForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boole
         <div className="auth-options">
           <label className="auth-check">
             <input type="checkbox" name="remember" />
-            Remember me
+            {t("auth.rememberMe")}
           </label>
-          <Link href="/forgot-password">Forgot password?</Link>
+          <Link href="/forgot-password">{t("auth.forgotPassword")}</Link>
         </div>
 
         {error ? <AuthAlert variant="error">{error}</AuthAlert> : null}
 
         <Button className="auth-submit" variant="primary" type="submit" disabled={isSubmitting} fullWidth>
-          {isSubmitting ? "Signing in…" : "Sign in"}
+          {isSubmitting ? t("auth.signingIn") : t("signIn")}
         </Button>
       </form>
     </>

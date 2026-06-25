@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { 
-  FiBarChart2, 
+import {
+  FiBarChart2,
   FiChevronRight,
-  FiArrowLeft,
   FiGrid,
   FiActivity,
-  FiHelpCircle, 
-  FiHome, 
-  FiLogOut, 
-  FiMap, 
+  FiHelpCircle,
+  FiHome,
+  FiLogOut,
+  FiMap,
   FiSettings,
   FiPackage,
   FiUsers,
@@ -20,39 +19,52 @@ import {
   FiBell,
   FiTool,
   FiDollarSign,
-  FiSidebar
+  FiSidebar,
+  FiShield,
 } from "react-icons/fi";
 import { canAccess } from "../lib/permissions";
+import { isSuperAdmin } from "../lib/super-admin";
 import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
 import { BrandLogo } from "./BrandLogo";
 import { LanguageSelector, useLanguage } from "./LanguageSelector";
 
 const navItems = [
-  { labelKey: "dashboard", href: "/dashboard", icon: FiHome, description: "Overview", permission: undefined },
-  { labelKey: "farms", href: "/farms", icon: FiMap, description: "Farm management", permission: "canViewFarms" as const },
-  { labelKey: "crops", href: "/crops", icon: FiGrid, description: "Crop tracking", permission: "canViewCrops" as const },
-  { labelKey: "livestock", href: "/livestock", icon: FiActivity, description: "Herd & animal tracking", permission: "canViewLivestock" as const },
-  { labelKey: "tasks", href: "/tasks", icon: FiCheckSquare, description: "Task management", permission: "canViewTasks" as const },
-  { labelKey: "inventory", href: "/inventory", icon: FiPackage, description: "Resources", permission: "canManageInventory" as const },
-  { labelKey: "equipment", href: "/equipment", icon: FiTool, description: "Machinery", permission: "canManageInventory" as const },
-  { labelKey: "analytics", href: "/analytics", icon: FiBarChart2, description: "Reports", permission: "canViewAnalytics" as const },
-  { labelKey: "team", href: "/team", icon: FiUsers, description: "Workforce", permission: "canManageUsers" as const },
-  { labelKey: "subscription", href: "/subscription", icon: FiDollarSign, description: "Billing", permission: "canManageSubscription" as const },
-  { labelKey: "settings", href: "/settings", icon: FiSettings, description: "Account", permission: undefined },
+  { labelKey: "admin", descKey: "nav.adminDesc", href: "/admin", icon: FiShield, permission: "canManagePlatform" as const },
+  { labelKey: "dashboard", descKey: "nav.dashboardDesc", href: "/dashboard", icon: FiHome, permission: undefined },
+  { labelKey: "farms", descKey: "nav.farmsDesc", href: "/farms", icon: FiMap, permission: "canViewFarms" as const },
+  { labelKey: "crops", descKey: "nav.cropsDesc", href: "/crops", icon: FiGrid, permission: "canViewCrops" as const },
+  { labelKey: "livestock", descKey: "nav.livestockDesc", href: "/livestock", icon: FiActivity, permission: "canViewLivestock" as const },
+  { labelKey: "tasks", descKey: "nav.tasksDesc", href: "/tasks", icon: FiCheckSquare, permission: "canViewTasks" as const },
+  { labelKey: "inventory", descKey: "nav.inventoryDesc", href: "/inventory", icon: FiPackage, permission: "canManageInventory" as const },
+  { labelKey: "equipment", descKey: "nav.equipmentDesc", href: "/equipment", icon: FiTool, permission: "canManageInventory" as const },
+  { labelKey: "analytics", descKey: "nav.analyticsDesc", href: "/analytics", icon: FiBarChart2, permission: "canViewAnalytics" as const },
+  { labelKey: "team", descKey: "nav.teamDesc", href: "/team", icon: FiUsers, permission: "canManageUsers" as const },
+  { labelKey: "subscription", descKey: "nav.subscriptionDesc", href: "/subscription", icon: FiDollarSign, permission: "canManageSubscription" as const },
+  { labelKey: "settings", descKey: "nav.settingsDesc", href: "/settings", icon: FiSettings, permission: undefined },
 ];
+
+const SUPER_ADMIN_NAV_HREFS = new Set(["/admin", "/settings"]);
 
 export function Sidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const { logout, user } = useAuth();
   const { t } = useLanguage();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const superAdmin = isSuperAdmin(user?.role);
+  const homeHref = superAdmin ? "/admin" : "/dashboard";
+
+  const visibleNavItems = navItems.filter((item) => {
+    if (superAdmin) {
+      return SUPER_ADMIN_NAV_HREFS.has(item.href);
+    }
+    return item.permission === undefined || canAccess(user?.role, item.permission);
+  });
 
   return (
     <aside className={`sidebar${isCollapsed ? " collapsed" : ""}`}>
       <div className="sidebar-top">
-        <Link href="/dashboard" className="sidebar-brand" aria-label="AgriSaaS home">
+        <Link href={homeHref} className="sidebar-brand" aria-label={t("nav.homeAria")}>
           <BrandLogo variant={isCollapsed ? "sidebarCollapsed" : "sidebar"} />
         </Link>
 
@@ -60,18 +72,9 @@ export function Sidebar() {
           <Button
             variant="sidebar"
             type="button"
-            onClick={() => router.back()}
-            aria-label="Go back"
-            title="Go back"
-          >
-            <FiArrowLeft aria-hidden="true" />
-          </Button>
-          <Button
-            variant="sidebar"
-            type="button"
             onClick={() => setIsCollapsed((current) => !current)}
-            aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-label={isCollapsed ? t("nav.expandSidebar") : t("nav.collapseSidebar")}
+            title={isCollapsed ? t("nav.expandSidebar") : t("nav.collapseSidebar")}
           >
             {isCollapsed ? <FiChevronRight aria-hidden="true" /> : <FiSidebar aria-hidden="true" />}
           </Button>
@@ -81,59 +84,60 @@ export function Sidebar() {
       {!isCollapsed ? <LanguageSelector /> : null}
 
       <nav className="sidebar-nav" aria-label="Primary navigation">
-        <div className="nav-heading">Main Menu</div>
+        <div className="nav-heading">{superAdmin ? t("admin.title") : t("nav.mainMenu")}</div>
         <ul className="nav-list">
-          {navItems
-            .filter((item) => item.permission === undefined || canAccess(user?.role, item.permission))
-            .map((item) => {
-            const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-            const Icon = item.icon;
-            const label = t(item.labelKey);
+          {visibleNavItems.map((item) => {
+              const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const Icon = item.icon;
+              const label = t(item.labelKey);
+              const description = t(item.descKey);
 
-            return (
-              <li key={item.href}>
-                <Link
-                  className={`nav-link${isActive ? " active" : ""}`}
-                  href={item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  title={isCollapsed ? `${label} - ${item.description}` : undefined}
-                >
-                  <span className="nav-icon" aria-hidden="true">
-                    <Icon />
-                  </span>
-                  <span className="nav-copy">
-                    <span className="nav-label">{label}</span>
-                    <span className="nav-description">{item.description}</span>
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
+              return (
+                <li key={item.href}>
+                  <Link
+                    className={`nav-link${isActive ? " active" : ""}`}
+                    href={item.href}
+                    aria-current={isActive ? "page" : undefined}
+                    title={isCollapsed ? `${label} - ${description}` : undefined}
+                  >
+                    <span className="nav-icon" aria-hidden="true">
+                      <Icon />
+                    </span>
+                    <span className="nav-copy">
+                      <span className="nav-label">{label}</span>
+                      <span className="nav-description">{description}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
         </ul>
       </nav>
 
+      {!superAdmin ? (
       <div className="sidebar-section">
         <Link
           className={`nav-link${pathname === "/notifications" ? " active" : ""}`}
           href="/notifications"
-          title={isCollapsed ? "Notifications" : undefined}
+          title={isCollapsed ? t("notifications") : undefined}
           aria-current={pathname === "/notifications" ? "page" : undefined}
         >
           <span className="nav-icon" aria-hidden="true">
             <FiBell />
           </span>
           <span className="nav-copy">
-            <span className="nav-label">Notifications</span>
-            <span className="nav-description">Alerts & reminders</span>
+            <span className="nav-label">{t("notifications")}</span>
+            <span className="nav-description">{t("nav.notificationsDesc")}</span>
           </span>
         </Link>
       </div>
+      ) : null}
 
       <div className="sidebar-support">
         <FiHelpCircle className="sidebar-support-icon" aria-hidden="true" />
         <div>
-          <strong>{user?.name ?? "Farm Manager"}</strong>
-          <span>{user?.email ?? "Signed in"}</span>
+          <strong>{user?.name ?? t("nav.defaultUserName")}</strong>
+          <span>{user?.email ?? t("nav.signedIn")}</span>
         </div>
         <Button variant="logout" type="button" onClick={logout} title={t("signOut")}>
           <FiLogOut aria-hidden="true" />

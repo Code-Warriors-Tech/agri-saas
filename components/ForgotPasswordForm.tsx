@@ -7,8 +7,10 @@ import { readApiResponse, toUserFetchError } from "../lib/api-response";
 import { AuthAlert } from "./AuthAlert";
 import { AuthField } from "./AuthField";
 import { Button } from "./Button";
+import { useLanguage } from "./LanguageSelector";
 
 export function ForgotPasswordForm() {
+  const { t } = useLanguage();
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -29,13 +31,13 @@ export function ForgotPasswordForm() {
 
       const data = await readApiResponse<{ message?: string; error?: string }>(
         response,
-        "Unable to send reset email.",
+        t("auth.forgot.errorSend"),
       );
 
-      setMessage(data.message ?? "If an account exists for that email, we sent a password reset link.");
+      setMessage(data.message ?? t("auth.forgot.success"));
       setEmail("");
     } catch (caughtError) {
-      setError(toUserFetchError(caughtError, "Unable to send reset email. Please try again later."));
+      setError(toUserFetchError(caughtError, t("auth.forgot.errorRetry")));
     } finally {
       setIsSubmitting(false);
     }
@@ -43,13 +45,13 @@ export function ForgotPasswordForm() {
 
   return (
     <form className="auth-form" onSubmit={handleSubmit} noValidate>
-      <AuthField label="Email address" htmlFor="forgot-email" icon={<FiMail aria-hidden="true" />} required>
+      <AuthField label={t("auth.email")} htmlFor="forgot-email" icon={<FiMail aria-hidden="true" />} required>
         <input
           id="forgot-email"
           type="email"
           name="email"
           autoComplete="email"
-          placeholder="you@farm.com"
+          placeholder={t("auth.emailPlaceholder")}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           required
@@ -60,11 +62,12 @@ export function ForgotPasswordForm() {
       {error ? <AuthAlert variant="error">{error}</AuthAlert> : null}
 
       <Button className="auth-submit" variant="primary" type="submit" fullWidth disabled={isSubmitting}>
-        {isSubmitting ? "Sending link…" : "Send reset link"}
+        {isSubmitting ? t("auth.forgot.submitting") : t("auth.forgot.submit")}
       </Button>
 
       <p className="form-hint">
-        The link expires in 1 hour. Didn&apos;t get it? Check spam or <Link href="/login">try signing in</Link>.
+        {t("auth.forgot.hintPrefix")}{" "}
+        <Link href="/login">{t("auth.forgot.footerLink")}</Link>.
       </p>
     </form>
   );

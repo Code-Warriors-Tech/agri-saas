@@ -6,6 +6,7 @@ import { usePermissions } from "../hooks/usePermissions";
 import { Button } from "./Button";
 import { FarmList } from "./FarmList";
 import { ReadOnlyBanner } from "./ReadOnlyBanner";
+import { useLanguage } from "./LanguageSelector";
 
 type FarmForm = {
   name: string;
@@ -21,6 +22,7 @@ const initialForm: FarmForm = {
 
 export function FarmManager() {
   const { can } = usePermissions();
+  const { t } = useLanguage();
   const canManage = can("canManageFarms");
   const [farms, setFarms] = useState<FarmListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -58,21 +60,21 @@ export function FarmManager() {
       const data = (await response.json()) as { farm?: FarmListItem; error?: string };
 
       if (!response.ok || !data.farm) {
-        throw new Error(data.error ?? "Unable to add farm.");
+        throw new Error(data.error ?? t("farms.errors.addFailed"));
       }
 
       await loadFarms();
       setForm(initialForm);
       setIsOpen(false);
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Unable to add farm.");
+      setError(caughtError instanceof Error ? caughtError.message : t("farms.errors.addFailed"));
     } finally {
       setIsSubmitting(false);
     }
   }
 
   if (loading) {
-    return <p className="form-hint">Loading farms…</p>;
+    return <p className="form-hint">{t("farms.loading")}</p>;
   }
 
   return (
@@ -82,7 +84,7 @@ export function FarmManager() {
       {canManage ? (
         <div className="section-toolbar">
           <Button variant="primary" type="button" onClick={() => setIsOpen((open) => !open)}>
-            {isOpen ? "Close form" : "Add farm"}
+            {isOpen ? t("common.closeForm") : t("farms.addFarm")}
           </Button>
         </div>
       ) : null}
@@ -91,24 +93,24 @@ export function FarmManager() {
         <form className="farm-form" onSubmit={handleSubmit}>
           <div className="form-grid">
             <label>
-              Farm name
+              {t("farms.form.name")}
               <input name="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
             </label>
             <label>
-              Region / state
+              {t("farms.form.region")}
               <input name="region" value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} required />
             </label>
             <label>
-              Status
+              {t("farms.form.status")}
               <select name="status" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
+                <option value="active">{t("common.active")}</option>
+                <option value="inactive">{t("common.inactive")}</option>
               </select>
             </label>
           </div>
           {error ? <p className="form-error">{error}</p> : null}
           <Button variant="primary" type="submit" disabled={isSubmitting}>
-            {isSubmitting ? "Saving…" : "Save farm"}
+            {isSubmitting ? t("common.saving") : t("farms.saveFarm")}
           </Button>
         </form>
       ) : null}

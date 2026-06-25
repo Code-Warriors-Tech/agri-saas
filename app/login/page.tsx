@@ -1,17 +1,23 @@
+"use client";
+
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthLayout } from "../../components/AuthLayout";
 import { LoginForm } from "../../components/LoginForm";
+import { useLanguage } from "../../components/LanguageSelector";
 import { hasGoogleOAuth } from "../../lib/oauth-config";
 
-export default function LoginPage() {
+function LoginPageContent() {
+  const { t } = useLanguage();
+
   return (
     <AuthLayout
-      title="Welcome back"
-      subtitle="Sign in to manage farms, crops, inventory, and your team."
+      title={t("auth.login.title")}
+      subtitle={t("auth.login.subtitle")}
       footer={
         <p className="auth-switch">
-          New to AgriSaaS? <Link href="/signup">Create an account</Link>
+          {t("auth.login.footerPrefix")}{" "}
+          <Link href="/signup">{t("auth.login.footerLink")}</Link>
         </p>
       }
     >
@@ -19,7 +25,7 @@ export default function LoginPage() {
         fallback={
           <div className="auth-status" role="status">
             <span className="auth-spinner" aria-hidden="true" />
-            Loading…
+            {t("common.loading")}
           </div>
         }
       >
@@ -27,4 +33,8 @@ export default function LoginPage() {
       </Suspense>
     </AuthLayout>
   );
+}
+
+export default function LoginPage() {
+  return <LoginPageContent />;
 }

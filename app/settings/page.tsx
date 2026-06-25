@@ -6,16 +6,35 @@ import { PageHeader } from "../../components/PageHeader";
 import { ReadOnlyBanner } from "../../components/ReadOnlyBanner";
 import { RoleGate } from "../../components/RoleGate";
 import { SubscriptionManager } from "../../components/SubscriptionManager";
+import { SuperAdminSettings } from "../../components/SuperAdminSettings";
+import { useLanguage } from "../../components/LanguageSelector";
 import { usePermissions } from "../../hooks/usePermissions";
+import { getRoleLabel } from "../../lib/i18n";
+import { isSuperAdmin } from "../../lib/super-admin";
 
 export default function SettingsPage() {
-  const { roleLabel } = usePermissions();
+  const { role } = usePermissions();
+  const { t, locale } = useLanguage();
+  const roleLabel = getRoleLabel(locale, role);
+
+  if (isSuperAdmin(role)) {
+    return (
+      <div className="page">
+        <PageHeader
+          title={t("settings.superAdmin.title")}
+          description={t("settings.superAdmin.description")}
+          showRole={false}
+        />
+        <SuperAdminSettings />
+      </div>
+    );
+  }
 
   return (
     <div className="page">
       <PageHeader
-        title="Account settings"
-        description={`Manage preferences for your ${roleLabel} workspace.`}
+        title={t("settings.title")}
+        description={t("settings.description", { role: roleLabel })}
       />
 
       <ReadOnlyBanner />
@@ -30,19 +49,19 @@ export default function SettingsPage() {
         permission="canManageSubscription"
         fallback={
           <section className="section">
-            <h2>Subscription</h2>
-            <p className="empty-state">Subscription management is limited to administrators.</p>
+            <h2>{t("settings.subscriptionTitle")}</h2>
+            <p className="empty-state">{t("settings.subscriptionAdminOnly")}</p>
           </section>
         }
       >
         <section className="section">
-          <h2>Subscription</h2>
+          <h2>{t("settings.subscriptionTitle")}</h2>
           <SubscriptionManager />
         </section>
       </RoleGate>
 
       <section className="section">
-        <h2>Notifications</h2>
+        <h2>{t("settings.notificationsTitle")}</h2>
         <NotificationSettings />
       </section>
     </div>

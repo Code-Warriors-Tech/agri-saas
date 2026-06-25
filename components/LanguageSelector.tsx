@@ -2,12 +2,12 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { FiGlobe } from "react-icons/fi";
-import { LOCALES, translate, type Locale } from "../lib/i18n";
+import { LOCALES, translate, type Locale, type TranslateParams } from "../lib/i18n";
 
 type LanguageContextValue = {
   locale: Locale;
   setLocale: (locale: Locale) => void;
-  t: (key: string) => string;
+  t: (key: string, params?: TranslateParams) => string;
 };
 
 const LanguageContext = createContext<LanguageContextValue | null>(null);
@@ -19,6 +19,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     const saved = localStorage.getItem("agri-locale") as Locale | null;
     if (saved && LOCALES.some((item) => item.code === saved)) {
       setLocaleState(saved);
+      document.documentElement.lang = saved;
     }
   }, []);
 
@@ -32,7 +33,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     () => ({
       locale,
       setLocale,
-      t: (key: string) => translate(locale, key),
+      t: (key: string, params?: TranslateParams) => translate(locale, key, params),
     }),
     [locale]
   );

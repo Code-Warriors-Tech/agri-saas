@@ -1,16 +1,21 @@
+"use client";
+
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthLayout } from "../../components/AuthLayout";
 import { ResetPasswordForm } from "../../components/ResetPasswordForm";
+import { useLanguage } from "../../components/LanguageSelector";
 
-export default function ResetPasswordPage() {
+function ResetPasswordPageContent() {
+  const { t } = useLanguage();
+
   return (
     <AuthLayout
-      title="Choose a new password"
-      subtitle="Enter a strong password for your AgriSaaS account."
+      title={t("auth.reset.title")}
+      subtitle={t("auth.reset.subtitle")}
       footer={
         <p className="auth-switch">
-          Back to <Link href="/login">sign in</Link>
+          <Link href="/login">{t("auth.reset.footerLink")}</Link>
         </p>
       }
     >
@@ -18,7 +23,7 @@ export default function ResetPasswordPage() {
         fallback={
           <div className="auth-status" role="status">
             <span className="auth-spinner" aria-hidden="true" />
-            Loading…
+            {t("common.loading")}
           </div>
         }
       >
@@ -26,4 +31,8 @@ export default function ResetPasswordPage() {
       </Suspense>
     </AuthLayout>
   );
+}
+
+export default function ResetPasswordPage() {
+  return <ResetPasswordPageContent />;
 }

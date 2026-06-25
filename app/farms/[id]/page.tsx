@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import type { CropListItem, FarmListItem } from "../../../lib/types";
 import { LivestockManager } from "../../../components/LivestockManager";
+import { useLanguage } from "../../../components/LanguageSelector";
+import type { CropListItem, FarmListItem } from "../../../lib/types";
 
 export default function FarmDetailsPage() {
+  const { t } = useLanguage();
   const params = useParams();
   const id = typeof params.id === "string" ? params.id : "";
   const [farm, setFarm] = useState<FarmListItem | null>(null);
@@ -33,13 +35,14 @@ export default function FarmDetailsPage() {
   }, [id]);
 
   if (loading) {
-    return <p className="form-hint">Loading farm…</p>;
+    return <p className="form-hint">{t("farms.detail.loading")}</p>;
   }
 
   if (missing || !farm) {
     return (
       <div className="empty-state">
-        Farm not found. <Link href="/farms">Back to farms</Link>
+        {t("farms.detail.notFound")}{" "}
+        <Link href="/farms">{t("farms.detail.back")}</Link>
       </div>
     );
   }
@@ -49,11 +52,11 @@ export default function FarmDetailsPage() {
       <section className="section farm-detail-hero">
         <div>
           <Link className="back-link" href="/farms">
-            Back to farms
+            {t("farms.detail.back")}
           </Link>
           <h1>{farm.name}</h1>
           <p>
-            {farm.region} · {farm.manager ?? "Unassigned"}
+            {farm.region} · {farm.manager ?? t("farms.detail.unassigned")}
           </p>
         </div>
         <span className={`status-pill ${farm.status === "active" ? "healthy" : "attention"}`}>{farm.status}</span>
@@ -62,19 +65,19 @@ export default function FarmDetailsPage() {
       <section className="section">
         <div className="detail-grid field-meta-grid">
           <div className="detail-card">
-            <span>Region</span>
+            <span>{t("farms.detail.region")}</span>
             <strong>{farm.region}</strong>
           </div>
           <div className="detail-card">
-            <span>Total area</span>
+            <span>{t("farms.detail.totalArea")}</span>
             <strong>{farm.area}</strong>
           </div>
           <div className="detail-card">
-            <span>Soil type</span>
+            <span>{t("farms.detail.soilType")}</span>
             <strong>{farm.soilType}</strong>
           </div>
           <div className="detail-card">
-            <span>Last updated</span>
+            <span>{t("farms.detail.lastUpdated")}</span>
             <strong>{farm.lastInspection}</strong>
           </div>
         </div>
@@ -83,19 +86,19 @@ export default function FarmDetailsPage() {
       <section className="section">
         <div className="section-header">
           <div>
-            <h2>Crops</h2>
-            <p>Crops linked to this farm.</p>
+            <h2>{t("farms.detail.cropsTitle")}</h2>
+            <p>{t("farms.detail.cropsDesc")}</p>
           </div>
-          <strong>{crops.length} crops</strong>
+          <strong>{t("farms.detail.cropsCount", { count: crops.length })}</strong>
         </div>
 
         {crops.length > 0 ? (
           <table className="table">
             <thead>
               <tr>
-                <th>Crop</th>
-                <th>Stage</th>
-                <th>Notes</th>
+                <th>{t("farms.detail.cropCol")}</th>
+                <th>{t("farms.detail.stageCol")}</th>
+                <th>{t("farms.detail.notesCol")}</th>
               </tr>
             </thead>
             <tbody>
@@ -113,18 +116,18 @@ export default function FarmDetailsPage() {
             </tbody>
           </table>
         ) : (
-          <div className="empty-state">No crops linked to this farm yet.</div>
+          <div className="empty-state">{t("farms.detail.cropsEmpty")}</div>
         )}
       </section>
 
       <section className="section" id="livestock">
         <div className="section-header">
           <div>
-            <h2>Livestock</h2>
-            <p>Herds and animals on this farm.</p>
+            <h2>{t("farms.detail.livestockTitle")}</h2>
+            <p>{t("farms.detail.livestockDesc")}</p>
           </div>
           <Link className="widget-link" href={`/livestock?farmId=${id}`}>
-            View all
+            {t("common.viewAll")}
           </Link>
         </div>
         <LivestockManager farmId={id} compact />

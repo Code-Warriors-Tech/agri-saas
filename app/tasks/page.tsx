@@ -5,9 +5,11 @@ import { PageHeader } from "../../components/PageHeader";
 import { DataList } from "../../components/DataList";
 import { Button } from "../../components/Button";
 import { ReadOnlyBanner } from "../../components/ReadOnlyBanner";
+import { useLanguage } from "../../components/LanguageSelector";
 import { usePermissions } from "../../hooks/usePermissions";
 
 type TaskRow = {
+  id: string;
   title: string;
   owner: string;
   due: string;
@@ -17,11 +19,14 @@ type TaskRow = {
 
 export default function TasksPage() {
   const { can, isReadOnly } = usePermissions();
+  const { t } = useLanguage();
   const canCreate = can("canManageTasks") && !isReadOnly;
+  const canDelete = can("canDeleteTasks");
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     title: "",
@@ -53,28 +58,52 @@ export default function TasksPage() {
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to create task.");
+        throw new Error(data.error ?? t("tasks.errors.createFailed"));
       }
 
       setForm({ title: "", description: "", priority: "MEDIUM", dueDate: "" });
       setShowForm(false);
       await loadTasks();
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Unable to create task.");
+      setError(caughtError instanceof Error ? caughtError.message : t("tasks.errors.createFailed"));
     } finally {
       setIsSubmitting(false);
+    }
+  }
+
+  async function handleRemoveTask(task: TaskRow) {
+    if (!window.confirm(t("tasks.confirmRemove", { title: task.title }))) {
+      return;
+    }
+
+    setError("");
+    setDeletingId(task.id);
+
+    try {
+      const response = await fetch(`/api/tasks/${task.id}`, { method: "DELETE" });
+      const data = (await response.json()) as { error?: string };
+
+      if (!response.ok) {
+        throw new Error(data.error ?? t("tasks.errors.deleteFailed"));
+      }
+
+      await loadTasks();
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : t("tasks.errors.deleteFailed"));
+    } finally {
+      setDeletingId(null);
     }
   }
 
   return (
     <div className="page">
       <PageHeader
-        title="Tasks & workforce"
-        description="Assign field work, track completion status, and monitor deadlines."
+        title={t("tasks.title")}
+        description={t("tasks.description")}
         actions={
           canCreate ? (
             <Button variant="primary" type="button" onClick={() => setShowForm((open) => !open)}>
-              Create task
+              {t("tasks.create")}
             </Button>
           ) : null
         }
@@ -87,28 +116,28 @@ export default function TasksPage() {
           <form className="farm-form" onSubmit={handleCreate}>
             <div className="form-grid">
               <label>
-                Task title
+                {t("tasks.form.title")}
                 <input
                   value={form.title}
                   onChange={(event) => setForm({ ...form, title: event.target.value })}
-                  placeholder="e.g. Irrigate maize field"
+                  placeholder={t("tasks.form.titlePlaceholder")}
                   required
                 />
               </label>
               <label>
-                Priority
+                {t("tasks.form.priority")}
                 <select
                   value={form.priority}
                   onChange={(event) => setForm({ ...form, priority: event.target.value })}
                 >
-                  <option value="LOW">Low</option>
-                  <option value="MEDIUM">Medium</option>
-                  <option value="HIGH">High</option>
-                  <option value="URGENT">Urgent</option>
+                  <option value="LOW">{t("tasks.priority.low")}</option>
+                  <option value="MEDIUM">{t("tasks.priority.medium")}</option>
+                  <option value="HIGH">{t("tasks.priority.high")}</option>
+                  <option value="URGENT">{t("tasks.priority.urgent")}</option>
                 </select>
               </label>
               <label>
-                Due date
+                {t("tasks.form.dueDate")}
                 <input
                   type="date"
                   value={form.dueDate}
@@ -116,42 +145,63 @@ export default function TasksPage() {
                 />
               </label>
               <label className="full-width">
-                Description
+                {t("tasks.form.description")}
                 <textarea
                   value={form.description}
                   onChange={(event) => setForm({ ...form, description: event.target.value })}
                   rows={3}
-                  placeholder="Optional details for the assignee"
+                  placeholder={t("tasks.form.descriptionPlaceholder")}
                 />
               </label>
             </div>
             {error ? <p className="form-error">{error}</p> : null}
             <div className="form-actions">
               <Button type="button" onClick={() => setShowForm(false)}>
-                Cancel
+                {t("common.cancel")}
               </Button>
               <Button variant="primary" type="submit" disabled={isSubmitting}>
-                {isSubmitting ? "Creating…" : "Save task"}
+                {isSubmitting ? t("tasks.form.submitting") : t("tasks.form.submit")}
               </Button>
             </div>
           </form>
         </section>
       ) : null}
 
+      {error && !showForm ? <p className="form-error">{error}</p> : null}
+
       <section className="section">
         {loading ? (
-          <p className="form-hint">Loading tasks…</p>
+          <p className="form-hint">{t("tasks.loading")}</p>
         ) : (
           <DataList
             rows={tasks}
-            rowKey={(task) => `${task.title}-${task.due}`}
-            emptyMessage="No tasks yet. Create tasks to schedule field and maintenance work."
+            rowKey={(task) => task.id}
+            emptyMessage={t("tasks.emptyLong")}
             columns={[
-              { key: "title", label: "Task" },
-              { key: "owner", label: "Owner", hideOnMobile: true },
-              { key: "due", label: "Due" },
-              { key: "priority", label: "Priority", hideOnMobile: true },
-              { key: "status", label: "Status" },
+              { key: "title", label: t("tasks.table.task") },
+              { key: "owner", label: t("tasks.table.owner"), hideOnMobile: true },
+              { key: "due", label: t("tasks.table.due") },
+              { key: "priority", label: t("tasks.table.priority"), hideOnMobile: true },
+              { key: "status", label: t("tasks.table.status") },
+              ...(canDelete
+                ? [
+                    {
+                      key: "actions",
+                      label: t("tasks.table.actions"),
+                      hideOnMobile: true,
+                      render: (task: TaskRow) => (
+                        <Button
+                          variant="table"
+                          type="button"
+                          disabled={deletingId === task.id}
+                          onClick={() => handleRemoveTask(task)}
+                        >
+                          {deletingId === task.id ? t("common.removing") : t("common.remove")}
+                        </Button>
+                      ),
+                    },
+                  ]
+                : []),
             ]}
           />
         )}

@@ -5,28 +5,27 @@ import { Suspense } from "react";
 import { LivestockManager } from "../../components/LivestockManager";
 import { PageHeader } from "../../components/PageHeader";
 import { WorkflowSteps } from "../../components/WorkflowSteps";
-
-const workflowSteps = [
-  "Register herd or animal group",
-  "Assign to a farm & pen",
-  "Log health & weight records",
-  "Monitor status and treatment",
-];
+import { useLanguage } from "../../components/LanguageSelector";
 
 function LivestockPageContent() {
   const searchParams = useSearchParams();
   const farmId = searchParams.get("farmId") ?? undefined;
+  const { t } = useLanguage();
+
+  const workflowSteps = [
+    t("livestock.workflow.step1"),
+    t("livestock.workflow.step2"),
+    t("livestock.workflow.step3"),
+    t("livestock.workflow.step4"),
+  ];
 
   return (
     <div className="page">
-      <PageHeader
-        title="Livestock management"
-        description="Track herds and animals across farms — species, head count, health status, pens, and care records."
-      />
+      <PageHeader title={t("livestock.title")} description={t("livestock.description")} />
 
       <section className="section">
-        <h2>Standard workflow</h2>
-        <WorkflowSteps steps={workflowSteps} currentStep={2} />
+        <h2>{t("livestock.workflow.title")}</h2>
+        <WorkflowSteps steps={workflowSteps} currentStep={2} ariaLabelKey="livestock.workflow.title" />
       </section>
 
       <section className="section">
@@ -37,8 +36,10 @@ function LivestockPageContent() {
 }
 
 export default function LivestockPage() {
+  const { t } = useLanguage();
+
   return (
-    <Suspense fallback={<p className="form-hint">Loading livestock…</p>}>
+    <Suspense fallback={<p className="form-hint">{t("livestock.loading")}</p>}>
       <LivestockPageContent />
     </Suspense>
   );

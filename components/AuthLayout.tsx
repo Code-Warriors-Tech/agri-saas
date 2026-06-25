@@ -1,13 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FiGrid, FiPackage, FiUsers } from "react-icons/fi";
+import { useLanguage } from "./LanguageSelector";
 import { BrandLogo } from "./BrandLogo";
-
-const highlights = [
-  { icon: FiGrid, text: "Track crops and field cycles in one place" },
-  { icon: FiPackage, text: "Monitor inventory and farm resources" },
-  { icon: FiUsers, text: "Collaborate with your team in real time" },
-];
+import { LanguageSelector } from "./LanguageSelector";
 
 type AuthLayoutProps = {
   title: string;
@@ -18,15 +16,23 @@ type AuthLayoutProps = {
 };
 
 export function AuthLayout({ title, subtitle, children, footer, wide = false }: AuthLayoutProps) {
+  const { t } = useLanguage();
+
+  const highlights = [
+    { icon: FiGrid, text: t("auth.hero.featureCrops") },
+    { icon: FiPackage, text: t("auth.hero.featureInventory") },
+    { icon: FiUsers, text: t("auth.hero.featureTeam") },
+  ];
+
   return (
     <div className="auth-shell">
       <aside className="auth-hero" aria-label="AgriSaaS overview">
         <div className="auth-hero-inner">
-          <Link href="/" className="auth-hero-logo" aria-label="AgriSaaS home">
+          <Link href="/" className="auth-hero-logo" aria-label={t("nav.homeAria")}>
             <BrandLogo variant="auth" priority />
           </Link>
-          <p className="auth-hero-tagline">Farm operations platform for teams of every size</p>
-          <h2 className="auth-hero-headline">Run smarter farms with clarity and control</h2>
+          <p className="auth-hero-tagline">{t("auth.hero.tagline")}</p>
+          <h2 className="auth-hero-headline">{t("auth.hero.headline")}</h2>
           <ul className="auth-hero-list">
             {highlights.map(({ icon: Icon, text }) => (
               <li key={text}>
@@ -42,8 +48,11 @@ export function AuthLayout({ title, subtitle, children, footer, wide = false }: 
       </aside>
 
       <div className="auth-panel">
+        <div className="auth-panel-toolbar">
+          <LanguageSelector />
+        </div>
         <div className={`auth-card${wide ? " auth-card-wide" : ""}`}>
-          <Link href="/" className="auth-card-logo" aria-label="AgriSaaS home">
+          <Link href="/" className="auth-card-logo" aria-label={t("nav.homeAria")}>
             <BrandLogo variant="auth" priority />
           </Link>
           <header className="auth-heading">

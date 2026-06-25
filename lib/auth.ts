@@ -8,6 +8,9 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { prisma } from './prisma';
+import type { AppRole } from './roles';
+import { isOrganizationActive, organizationSuspendedMessage } from './organization-access';
+import { isSuperAdmin } from './super-admin';
 import { INCORRECT_CREDENTIALS_MESSAGE, EMAIL_NOT_VERIFIED_MESSAGE, toUserAuthError } from './auth-messages';
 
 import { getGoogleOAuthCredentials, hasGoogleOAuth } from './oauth-config';
@@ -63,12 +66,20 @@ export const authOptions: NextAuthOptions = {
             throw new Error(INCORRECT_CREDENTIALS_MESSAGE);
           }
 
+          if (
+            !isSuperAdmin(user.role) &&
+            user.organization &&
+            !isOrganizationActive(user.organization.status)
+          ) {
+            throw new Error(organizationSuspendedMessage());
+          }
+
           return {
             id: user.id,
             email: user.email,
             name: user.name,
             image: user.image,
-            role: user.role,
+            role: user.role as AppRole,
             organizationId: user.organizationId,
             organization: user.organization,
           };
@@ -96,7 +107,7 @@ export const authOptions: NextAuthOptions = {
           where: { id: token.id as string },
           include: {
             organization: {
-              select: { id: true, name: true, slug: true, plan: true },
+              select: { id: true, name: true, slug: true, plan: true, status: true },
             },
           },
         });
@@ -105,7 +116,7 @@ export const authOptions: NextAuthOptions = {
           return token;
         }
 
-        token.role = dbUser.role;
+        token.role = dbUser.role as AppRole;
         token.organizationId = dbUser.organizationId;
         token.organization = dbUser.organization;
       }
@@ -119,7 +130,7 @@ export const authOptions: NextAuthOptions = {
 
       if (session.user) {
         session.user.id = token.id as string;
-        session.user.role = token.role as UserRole;
+        session.user.role = token.role as AppRole;
         session.user.organizationId = token.organizationId as string | null;
         session.user.organization = token.organization as typeof session.user.organization;
       }

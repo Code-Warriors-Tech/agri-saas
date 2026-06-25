@@ -1,13 +1,21 @@
-export function farmWhereForUser(user: { id: string; organizationId: string | null }) {
+import type { ScopedUser } from "./super-admin";
+import { isSuperAdmin } from "./super-admin";
+
+export function farmWhereForUser(user: ScopedUser) {
+  if (isSuperAdmin(user.role)) {
+    return {};
+  }
+
   if (user.organizationId) {
     return { organizationId: user.organizationId };
   }
+
   return { ownerId: user.id };
 }
 
 export async function farmIdsForUser(
   prisma: { farm: { findMany: (args: object) => Promise<{ id: string }[]> } },
-  user: { id: string; organizationId: string | null }
+  user: ScopedUser,
 ) {
   const farms = await prisma.farm.findMany({
     where: farmWhereForUser(user),

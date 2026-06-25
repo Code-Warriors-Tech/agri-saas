@@ -144,7 +144,7 @@ export async function PATCH(request: Request, { params }: RouteContext) {
 
 export async function DELETE(_request: Request, { params }: RouteContext) {
   try {
-    const auth = await requirePermission("canManageLivestock");
+    const auth = await requirePermission("canDeleteLivestock");
     if (auth.error) {
       return auth.error;
     }

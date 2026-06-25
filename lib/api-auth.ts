@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth/next";
 import { NextResponse } from "next/server";
 import { authOptions } from "./auth";
 import { canAccess, type PermissionKey } from "./permissions";
+import { isOrganizationActive, organizationSuspendedMessage } from "./organization-access";
+import { isSuperAdmin } from "./super-admin";
 import { prisma } from "./prisma";
 
 export type AuthUser = {
@@ -17,6 +19,7 @@ export type AuthUser = {
     name: string;
     slug: string;
     plan: string;
+    status: string;
   } | null;
 };
 
@@ -25,7 +28,7 @@ async function loadUserFromDatabase(userId: string): Promise<AuthUser | null> {
     where: { id: userId },
     include: {
       organization: {
-        select: { id: true, name: true, slug: true, plan: true },
+        select: { id: true, name: true, slug: true, plan: true, status: true },
       },
     },
   });
@@ -62,6 +65,19 @@ export async function requireAuth() {
       error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
     };
   }
+
+  if (
+    !isSuperAdmin(user.role) &&
+    user.organizationId &&
+    user.organization &&
+    !isOrganizationActive(user.organization.status)
+  ) {
+    return {
+      user: null,
+      error: NextResponse.json({ error: organizationSuspendedMessage() }, { status: 403 }),
+    };
+  }
+
   return { user, error: null };
 }
 
@@ -77,6 +93,25 @@ export async function requirePermission(permission: PermissionKey) {
       error: NextResponse.json(
         { error: "You do not have permission to perform this action." },
         { status: 403 }
+      ),
+    };
+  }
+
+  return { user: auth.user, error: null };
+}
+
+export async function requireSuperAdmin() {
+  const auth = await requireAuth();
+  if (auth.error) {
+    return auth;
+  }
+
+  if (auth.user!.role !== "SUPER_ADMIN") {
+    return {
+      user: auth.user,
+      error: NextResponse.json(
+        { error: "Super admin access is required." },
+        { status: 403 },
       ),
     };
   }

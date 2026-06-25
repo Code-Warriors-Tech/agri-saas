@@ -11,7 +11,12 @@ const SAFE_AUTH_MESSAGES = new Set([
 ]);
 
 export function mapLoginError(error: string) {
-  const message = error.trim();
+  let message = error.trim();
+  try {
+    message = decodeURIComponent(message);
+  } catch {
+    // keep original message
+  }
 
   if (SAFE_AUTH_MESSAGES.has(message)) {
     return message;
@@ -23,6 +28,10 @@ export function mapLoginError(error: string) {
 
   if (message === "CredentialsSignin" || message === "CallbackRouteError") {
     return INCORRECT_CREDENTIALS_MESSAGE;
+  }
+
+  if (message.includes(EMAIL_NOT_VERIFIED_MESSAGE)) {
+    return EMAIL_NOT_VERIFIED_MESSAGE;
   }
 
   return INCORRECT_CREDENTIALS_MESSAGE;

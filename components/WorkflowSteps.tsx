@@ -1,11 +1,18 @@
+"use client";
+
+import { useLanguage } from "./LanguageSelector";
+
 type WorkflowStepsProps = {
   steps: string[];
   currentStep: number;
+  ariaLabelKey?: string;
 };
 
-export function WorkflowSteps({ steps, currentStep }: WorkflowStepsProps) {
+export function WorkflowSteps({ steps, currentStep, ariaLabelKey = "crops.workflow.title" }: WorkflowStepsProps) {
+  const { t } = useLanguage();
+
   return (
-    <ol className="workflow-steps" aria-label="Crop lifecycle workflow">
+    <ol className="workflow-steps" aria-label={t(ariaLabelKey)}>
       {steps.map((step, index) => {
         const stepNumber = index + 1;
         const isComplete = stepNumber < currentStep;

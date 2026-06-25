@@ -1,0 +1,66 @@
+export type PaidPlanId = "pro";
+
+export type SubscriptionPlanId = "free" | PaidPlanId | "enterprise";
+
+export type SubscriptionPlanConfig = {
+  id: SubscriptionPlanId;
+  amount: number | null;
+  currency: string;
+  maxUsers: number;
+  maxFarms: number;
+  billingCycleDays: number;
+};
+
+export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanConfig> = {
+  free: {
+    id: "free",
+    amount: 0,
+    currency: "NGN",
+    maxUsers: 10,
+    maxFarms: 3,
+    billingCycleDays: 30,
+  },
+  pro: {
+    id: "pro",
+    amount: 49000,
+    currency: "NGN",
+    maxUsers: 10,
+    maxFarms: 5,
+    billingCycleDays: 30,
+  },
+  enterprise: {
+    id: "enterprise",
+    amount: null,
+    currency: "NGN",
+    maxUsers: 50,
+    maxFarms: 20,
+    billingCycleDays: 30,
+  },
+};
+
+export function getSubscriptionPlan(plan: string): SubscriptionPlanConfig | null {
+  const key = plan.trim().toLowerCase() as SubscriptionPlanId;
+  return SUBSCRIPTION_PLANS[key] ?? null;
+}
+
+export function isPaidSubscriptionPlan(plan: string): plan is PaidPlanId {
+  const config = getSubscriptionPlan(plan);
+  return config != null && config.amount != null && config.amount > 0;
+}
+
+export function buildPaymentReference(userId: string, plan: PaidPlanId) {
+  const suffix = crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+  return `agri_${userId}_${plan}_${suffix}`;
+}
+
+export function parsePaymentReference(txRef: string) {
+  const match = /^agri_([^_]+)_([^_]+)_[a-z0-9]+$/i.exec(txRef.trim());
+  if (!match) {
+    return null;
+  }
+
+  return {
+    userId: match[1],
+    plan: match[2].toLowerCase() as PaidPlanId,
+  };
+}

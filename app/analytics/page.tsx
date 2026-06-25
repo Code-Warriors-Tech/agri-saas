@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { AnalyticsCharts } from "../../components/AnalyticsCharts";
 import { PageHeader } from "../../components/PageHeader";
+import { useLanguage } from "../../components/LanguageSelector";
 import type { CropAreaPoint, YieldTrendPoint } from "../../lib/types";
 
 export default function AnalyticsPage() {
+  const { t } = useLanguage();
   const [stats, setStats] = useState<{ label: string; value: number | string }[]>([]);
   const [yieldTrends, setYieldTrends] = useState<YieldTrendPoint[]>([]);
   const [cropAreas, setCropAreas] = useState<CropAreaPoint[]>([]);
@@ -26,17 +28,14 @@ export default function AnalyticsPage() {
 
   return (
     <div className="page">
-      <PageHeader
-        title="Analytics & reporting"
-        description="Yield analysis, productivity trends, and crop area from your live farm data."
-      />
+      <PageHeader title={t("analytics.title")} description={t("analytics.description")} />
 
       <section className="section">
-        <h2>Season KPIs</h2>
+        <h2>{t("analytics.kpis")}</h2>
         {loading ? (
-          <p className="form-hint">Loading analytics…</p>
+          <p className="form-hint">{t("analytics.loading")}</p>
         ) : stats.length === 0 ? (
-          <p className="form-hint">Add farms, crops, and harvest logs to populate analytics.</p>
+          <p className="form-hint">{t("analytics.emptyStats")}</p>
         ) : (
           <div className="kpi-grid">
             {stats.map((item) => (
@@ -51,7 +50,7 @@ export default function AnalyticsPage() {
 
       <section className="section">
         {loading ? null : yieldTrends.length === 0 && cropAreas.length === 0 ? (
-          <p className="form-hint">Charts appear when harvest and crop-cycle data is available.</p>
+          <p className="form-hint">{t("analytics.emptyCharts")}</p>
         ) : (
           <AnalyticsCharts yieldTrends={yieldTrends} cropAreas={cropAreas} />
         )}

@@ -1,12 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
-import { FiPlus } from "react-icons/fi";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  FiCheck,
+  FiLayers,
+  FiMapPin,
+  FiPlus,
+  FiTag,
+} from "react-icons/fi";
 import { usePermissions } from "../hooks/usePermissions";
+import { parseJsonResponse, readApiResponse, toUserFetchError } from "../lib/api-response";
 import type { CropListItem, FarmListItem } from "../lib/types";
+import { AuthAlert } from "./AuthAlert";
 import { Button } from "./Button";
 import { DataList } from "./DataList";
+import { FormField } from "./FormField";
+import { FormPanel } from "./FormPanel";
+import { useLanguage } from "./LanguageSelector";
 
 type CropForm = {
   name: string;
@@ -27,6 +38,7 @@ type CropRegistrarProps = {
 };
 
 export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
+  const { t } = useLanguage();
   const { can } = usePermissions();
   const canRegister = can("canRegisterCrops");
   const [crops, setCrops] = useState<CropListItem[]>([]);
@@ -34,13 +46,29 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
   const [loading, setLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(false);
   const [form, setForm] = useState(initialForm);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof CropForm, string>>>({});
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const categoryOptions = useMemo(
+    () => [
+      { value: "", label: t("crops.category.select") },
+      { value: "Grain", label: t("crops.category.grain") },
+      { value: "Vegetable", label: t("crops.category.vegetable") },
+      { value: "Fruit", label: t("crops.category.fruit") },
+      { value: "Legume", label: t("crops.category.legume") },
+      { value: "Root crop", label: t("crops.category.rootCrop") },
+      { value: "Oilseed", label: t("crops.category.oilseed") },
+      { value: "Forage", label: t("crops.category.forage") },
+      { value: "Other", label: t("crops.category.other") },
+    ],
+    [t],
+  );
+
   const loadCrops = useCallback(async () => {
     const response = await fetch("/api/crops");
-    const data = (await response.json()) as { crops?: CropListItem[] };
+    const data = await parseJsonResponse<{ crops?: CropListItem[] }>(response);
     setCrops(data.crops ?? []);
   }, []);
 
@@ -48,18 +76,38 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
     Promise.all([
       loadCrops(),
       fetch("/api/farms")
-        .then((res) => res.json())
-        .then((data: { farms?: FarmListItem[] }) => setFarms(data.farms ?? [])),
+        .then((res) => parseJsonResponse<{ farms?: FarmListItem[] }>(res))
+        .then((data) => setFarms(data.farms ?? [])),
     ]).finally(() => setLoading(false));
   }, [loadCrops]);
 
   useEffect(() => {
-    if (farms[0]?.id && form.farmIds.length === 0) {
+    if (farms[0]?.id && form.farmIds.length === 0 && isOpen) {
       setForm((current) => ({ ...current, farmIds: [farms[0].id] }));
     }
-  }, [farms, form.farmIds.length]);
+  }, [farms, form.farmIds.length, isOpen]);
+
+  const allFarmIds = useMemo(() => farms.map((farm) => farm.id), [farms]);
+  const allFarmsSelected = farms.length > 0 && form.farmIds.length === farms.length;
+
+  function resetForm() {
+    setForm({ ...initialForm, farmIds: farms[0]?.id ? [farms[0].id] : [] });
+    setFieldErrors({});
+    setError("");
+  }
+
+  function openForm() {
+    resetForm();
+    setIsOpen(true);
+  }
+
+  function closeForm() {
+    setIsOpen(false);
+    resetForm();
+  }
 
   function toggleFarm(farmId: string) {
+    setFieldErrors((current) => ({ ...current, farmIds: undefined }));
     setForm((current) => ({
       ...current,
       farmIds: current.farmIds.includes(farmId)
@@ -68,139 +116,272 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
     }));
   }
 
+  function selectAllFarms() {
+    setFieldErrors((current) => ({ ...current, farmIds: undefined }));
+    setForm((current) => ({ ...current, farmIds: [...allFarmIds] }));
+  }
+
+  function clearFarms() {
+    setForm((current) => ({ ...current, farmIds: [] }));
+  }
+
+  function validateForm() {
+    const nextErrors: Partial<Record<keyof CropForm, string>> = {};
+    if (!form.name.trim()) {
+      nextErrors.name = t("crops.validation.name");
+    }
+    if (form.farmIds.length === 0) {
+      nextErrors.farmIds = t("crops.validation.farm");
+    }
+    setFieldErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     setMessage("");
+
+    if (!validateForm()) {
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
       const response = await fetch("/api/crops", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          name: form.name.trim(),
+          variety: form.variety.trim() || undefined,
+          category: form.category || undefined,
+          farmIds: form.farmIds,
+        }),
       });
-      const data = (await response.json()) as { error?: string };
 
-      if (!response.ok) {
-        throw new Error(data.error ?? "Unable to register crop.");
-      }
+      await readApiResponse(response, t("crops.errors.registerFailed"));
 
-      setForm({ ...initialForm, farmIds: farms[0]?.id ? [farms[0].id] : [] });
+      resetForm();
       setIsOpen(false);
-      setMessage("Crop registered successfully.");
+      setMessage(t("crops.success.registered"));
       await loadCrops();
       onRegistered?.();
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Unable to register crop.");
+      setError(toUserFetchError(caughtError, t("crops.errors.registerFailed")));
     } finally {
       setIsSubmitting(false);
     }
   }
 
   if (loading) {
-    return <p className="form-hint">Loading crops…</p>;
+    return (
+      <div className="form-loading" role="status">
+        <span className="auth-spinner" aria-hidden="true" />
+        {t("crops.loading")}
+      </div>
+    );
   }
 
   return (
     <>
       {!canRegister ? (
-        <p className="form-hint admin-only-hint">
-          Only administrators can register new crops. You can view and update existing crop records if
-          your role allows it.
-        </p>
+        <AuthAlert variant="info" title={t("crops.viewOnlyAlertTitle")}>
+          {t("crops.viewOnlyAlertBody")}
+        </AuthAlert>
       ) : null}
 
       {canRegister ? (
         <div className="section-toolbar">
-          <Button variant="primary" type="button" onClick={() => setIsOpen((open) => !open)}>
-            <FiPlus aria-hidden="true" />
-            {isOpen ? "Close form" : "Register crop"}
-          </Button>
+          {!isOpen ? (
+            <Button variant="primary" type="button" onClick={openForm}>
+              <FiPlus aria-hidden="true" />
+              {t("crops.register")}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 
       {isOpen && canRegister ? (
-        <form className="farm-form" onSubmit={handleSubmit}>
-          <div className="form-grid">
-            <label>
-              Crop name
-              <input
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="e.g. Maize"
-                required
-              />
-            </label>
-            <fieldset className="farm-multi-select">
-              <legend>Farms (select one or more)</legend>
+        <FormPanel
+          title={t("crops.form.title")}
+          description={t("crops.form.workspaceDescription")}
+          onClose={closeForm}
+          footer={
+            <div className="form-actions">
+              <button type="button" className="form-action-secondary" onClick={closeForm} disabled={isSubmitting}>
+                {t("common.cancel")}
+              </button>
+              <Button variant="primary" type="submit" form="register-crop-form" disabled={isSubmitting}>
+                {isSubmitting ? t("crops.registering") : t("crops.register")}
+              </Button>
+            </div>
+          }
+        >
+          <form id="register-crop-form" className="register-crop-form" onSubmit={handleSubmit} noValidate>
+            <section className="form-section">
+              <h4 className="form-section-title">{t("crops.form.detailsSection")}</h4>
+              <div className="form-section-grid">
+                <FormField
+                  label={t("crops.form.name")}
+                  htmlFor="crop-name"
+                  icon={<FiLayers />}
+                  hint={t("crops.form.nameHint")}
+                  required
+                  error={fieldErrors.name}
+                  className="form-section-span"
+                >
+                  <input
+                    id="crop-name"
+                    name="name"
+                    value={form.name}
+                    onChange={(event) => {
+                      setFieldErrors((current) => ({ ...current, name: undefined }));
+                      setForm({ ...form, name: event.target.value });
+                    }}
+                    placeholder={t("crops.form.namePlaceholder")}
+                    autoComplete="off"
+                    required
+                    aria-invalid={Boolean(fieldErrors.name)}
+                  />
+                </FormField>
+
+                <FormField
+                  label={t("crops.form.category")}
+                  htmlFor="crop-category"
+                  icon={<FiTag />}
+                  hint={t("crops.form.categoryHint")}
+                >
+                  <select
+                    id="crop-category"
+                    name="category"
+                    value={form.category}
+                    onChange={(event) => setForm({ ...form, category: event.target.value })}
+                  >
+                    {categoryOptions.map((option) => (
+                      <option key={option.value || "empty"} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+
+                <FormField
+                  label={t("crops.form.variety")}
+                  htmlFor="crop-variety"
+                  hint={t("crops.form.varietyHint")}
+                >
+                  <input
+                    id="crop-variety"
+                    name="variety"
+                    value={form.variety}
+                    onChange={(event) => setForm({ ...form, variety: event.target.value })}
+                    placeholder={t("crops.form.varietyPlaceholder")}
+                    autoComplete="off"
+                  />
+                </FormField>
+              </div>
+            </section>
+
+            <section className="form-section">
+              <div className="form-section-heading">
+                <div>
+                  <h4 className="form-section-title">{t("crops.form.farmAssignment")}</h4>
+                  <p className="form-section-subtitle">{t("crops.form.farmAssignmentDesc")}</p>
+                </div>
+                {farms.length > 1 ? (
+                  <div className="form-section-actions">
+                    <button type="button" className="form-link-button" onClick={selectAllFarms} disabled={allFarmsSelected}>
+                      {t("crops.form.selectAll")}
+                    </button>
+                    <button
+                      type="button"
+                      className="form-link-button"
+                      onClick={clearFarms}
+                      disabled={form.farmIds.length === 0}
+                    >
+                      {t("crops.form.clear")}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
               {farms.length === 0 ? (
-                <p className="form-hint">
-                  No farms yet. <Link href="/farms">Add a farm</Link> first.
-                </p>
+                <AuthAlert variant="info">{t("crops.form.noFarmsPageHint")}</AuthAlert>
               ) : (
-                farms.map((farm) => (
-                  <label key={farm.id} className="auth-check">
-                    <input
-                      type="checkbox"
-                      checked={form.farmIds.includes(farm.id)}
-                      onChange={() => toggleFarm(farm.id)}
-                    />
-                    {farm.name}
-                  </label>
-                ))
+                <div
+                  className={`farm-chip-grid${fieldErrors.farmIds ? " has-error" : ""}`}
+                  role="group"
+                  aria-label={t("crops.form.selectFarmsAria")}
+                  aria-invalid={Boolean(fieldErrors.farmIds)}
+                >
+                  {farms.map((farm) => {
+                    const selected = form.farmIds.includes(farm.id);
+                    return (
+                      <label key={farm.id} className={`farm-chip${selected ? " is-selected" : ""}`}>
+                        <input
+                          type="checkbox"
+                          checked={selected}
+                          onChange={() => toggleFarm(farm.id)}
+                        />
+                        <span className="farm-chip-icon" aria-hidden="true">
+                          <FiMapPin />
+                        </span>
+                        <span className="farm-chip-label">
+                          <strong>{farm.name}</strong>
+                          {farm.region ? <span>{farm.region}</span> : null}
+                        </span>
+                        {selected ? (
+                          <span className="farm-chip-check" aria-hidden="true">
+                            <FiCheck />
+                          </span>
+                        ) : null}
+                      </label>
+                    );
+                  })}
+                </div>
               )}
-            </fieldset>
-            <label>
-              Variety
-              <input
-                value={form.variety}
-                onChange={(e) => setForm({ ...form, variety: e.target.value })}
-                placeholder="Optional"
-              />
-            </label>
-            <label>
-              Category
-              <input
-                value={form.category}
-                onChange={(e) => setForm({ ...form, category: e.target.value })}
-                placeholder="Grain, vegetable, etc."
-              />
-            </label>
-          </div>
-          {error ? <p className="form-error">{error}</p> : null}
-          <Button variant="primary" type="submit" disabled={isSubmitting || form.farmIds.length === 0}>
-            {isSubmitting ? "Saving…" : "Register crop"}
-          </Button>
-        </form>
+
+              {fieldErrors.farmIds ? (
+                <span className="form-field-error" role="alert">
+                  {fieldErrors.farmIds}
+                </span>
+              ) : null}
+            </section>
+
+            {error ? (
+              <AuthAlert variant="error" title={t("crops.errors.registerFailedTitle")}>
+                {error}
+              </AuthAlert>
+            ) : null}
+          </form>
+        </FormPanel>
       ) : null}
 
-      {message ? <p className="form-success">{message}</p> : null}
+      {message ? <AuthAlert variant="success">{message}</AuthAlert> : null}
 
       <DataList
         rows={crops}
         rowKey={(crop) => crop.id}
         emptyMessage={
-          canRegister
-            ? "No crops yet. Register a crop and link it to a farm."
-            : "No crops registered yet. Ask an administrator to add crops."
+          canRegister ? t("crops.empty.register") : t("crops.empty.viewOnlyAdmin")
         }
         columns={[
           {
             key: "name",
-            label: "Crop",
+            label: t("crops.table.crop"),
             render: (crop) => (
               <Link className="table-link" href={`/crops/${crop.id}`}>
                 {crop.name}
               </Link>
             ),
           },
-          { key: "farm", label: "Farm" },
-          { key: "variety", label: "Variety", hideOnMobile: true },
-          { key: "growthStage", label: "Stage", hideOnMobile: true },
+          { key: "farm", label: t("crops.table.farm") },
+          { key: "variety", label: t("crops.table.variety"), hideOnMobile: true },
+          { key: "growthStage", label: t("crops.table.stage"), hideOnMobile: true },
           {
             key: "health",
-            label: "Status",
+            label: t("crops.table.status"),
             render: (crop) => (
               <span
                 className={`status-pill ${crop.health === "Stable" || crop.health === "Harvested" ? "healthy" : "attention"}`}
@@ -211,10 +392,10 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
           },
           {
             key: "details",
-            label: "Details",
+            label: t("common.details"),
             render: (crop) => (
               <Button variant="table" href={`/crops/${crop.id}`}>
-                Edit
+                {t("common.edit")}
               </Button>
             ),
           },

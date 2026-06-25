@@ -1,18 +1,24 @@
+"use client";
+
 import Link from "next/link";
 import { Suspense } from "react";
 import { AuthLayout } from "../../components/AuthLayout";
 import { SignupForm } from "../../components/SignupForm";
+import { useLanguage } from "../../components/LanguageSelector";
 import { hasGoogleOAuth } from "../../lib/oauth-config";
 
-export default function SignupPage() {
+function SignupPageContent() {
+  const { t } = useLanguage();
+
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Start onboarding or join a workspace you were invited to."
+      title={t("auth.signup.title")}
+      subtitle={t("auth.signup.subtitle")}
       wide
       footer={
         <p className="auth-switch">
-          Already have an account? <Link href="/login">Sign in</Link>
+          {t("auth.signup.footerPrefix")}{" "}
+          <Link href="/login">{t("auth.signup.footerLink")}</Link>
         </p>
       }
     >
@@ -20,7 +26,7 @@ export default function SignupPage() {
         fallback={
           <div className="auth-status" role="status">
             <span className="auth-spinner" aria-hidden="true" />
-            Loading…
+            {t("common.loading")}
           </div>
         }
       >
@@ -28,4 +34,8 @@ export default function SignupPage() {
       </Suspense>
     </AuthLayout>
   );
+}
+
+export default function SignupPage() {
+  return <SignupPageContent />;
 }

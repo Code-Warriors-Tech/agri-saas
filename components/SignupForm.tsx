@@ -1,16 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { FiBriefcase, FiMail, FiUser } from "react-icons/fi";
-import { validatePassword } from "../lib/password-policy";
+import { PASSWORD_MIN_LENGTH } from "../lib/password-policy";
 import { parseJsonResponse, toUserFetchError } from "../lib/api-response";
 import { useAuth } from "./AuthProvider";
 import { AuthAlert } from "./AuthAlert";
 import { AuthField } from "./AuthField";
 import { Button } from "./Button";
 import { GoogleSignInButton } from "./GoogleSignInButton";
+import { useLanguage } from "./LanguageSelector";
 import { PasswordInput } from "./PasswordInput";
 import { PasswordStrength } from "./PasswordStrength";
 
@@ -20,17 +20,36 @@ type InvitePreview = {
   organizationName: string;
 };
 
+function getPasswordValidationError(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  password: string,
+): string | null {
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    return t("auth.password.minLength", { min: PASSWORD_MIN_LENGTH });
+  }
+  if (!/[a-z]/.test(password)) {
+    return t("auth.password.lowercase");
+  }
+  if (!/[A-Z]/.test(password)) {
+    return t("auth.password.uppercase");
+  }
+  if (!/[0-9]/.test(password)) {
+    return t("auth.password.number");
+  }
+  return null;
+}
+
 export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boolean }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get("invite");
   const { signup } = useAuth();
+  const { t } = useLanguage();
   const [error, setError] = useState("");
   const [password, setPassword] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [invitePreview, setInvitePreview] = useState<InvitePreview | null>(null);
   const [inviteLoading, setInviteLoading] = useState(!!inviteToken);
-  const [verificationSent, setVerificationSent] = useState(false);
 
   useEffect(() => {
     if (!inviteToken) {
@@ -42,14 +61,14 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
       .then((res) => parseJsonResponse<InvitePreview & { error?: string }>(res))
       .then((data) => {
         if (data.error || !data.maskedEmail) {
-          setError(data.error ?? "Invalid invitation link.");
+          setError(data.error ?? t("auth.signup.inviteInvalid"));
           return;
         }
         setInvitePreview(data);
       })
-      .catch(() => setError("Unable to load invitation. Please try again later."))
+      .catch(() => setError(t("auth.signup.inviteLoadFailed")))
       .finally(() => setInviteLoading(false));
-  }, [inviteToken]);
+  }, [inviteToken, t]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -61,15 +80,15 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
     const organizationName = String(formData.get("organization") ?? "");
     const email = String(formData.get("email") ?? "");
 
-    const passwordError = validatePassword(password);
+    const passwordError = getPasswordValidationError(t, password);
     if (!name.trim() || !email.trim() || passwordError) {
-      setError(passwordError ?? "Complete all required fields.");
+      setError(passwordError ?? t("auth.signup.validationRequired"));
       setIsSubmitting(false);
       return;
     }
 
     if (!inviteToken && !organizationName.trim()) {
-      setError("Organization name is required.");
+      setError(t("auth.signup.validationOrg"));
       setIsSubmitting(false);
       return;
     }
@@ -84,14 +103,13 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
       });
 
       if (result.requiresVerification) {
-        setVerificationSent(true);
-        setIsSubmitting(false);
+        router.replace(`/verify-email?email=${encodeURIComponent(email.trim().toLowerCase())}`);
         return;
       }
 
       router.replace("/dashboard");
     } catch (caughtError) {
-      setError(toUserFetchError(caughtError, "Unable to create account. Please try again later."));
+      setError(toUserFetchError(caughtError, t("auth.signup.errorRetry")));
       setIsSubmitting(false);
     }
   }
@@ -100,54 +118,51 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
     return (
       <div className="auth-status" role="status">
         <span className="auth-spinner" aria-hidden="true" />
-        Loading invitation…
+        {t("auth.signup.loadingInvite")}
       </div>
-    );
-  }
-
-  if (verificationSent) {
-    return (
-      <>
-        <AuthAlert variant="success" title="Check your email">
-          We sent a verification link. Confirm your email, then sign in to access your workspace.
-        </AuthAlert>
-        <Button className="auth-submit" variant="primary" href="/login" fullWidth>
-          Go to sign in
-        </Button>
-      </>
     );
   }
 
   return (
     <>
       {invitePreview ? (
-        <AuthAlert variant="info" title="Team invitation">
-          Join <strong>{invitePreview.organizationName}</strong> as {invitePreview.roleLabel}. Sign up with the
-          invited email ({invitePreview.maskedEmail}).
+        <AuthAlert variant="info" title={t("auth.signup.inviteTitle")}>
+          {t("auth.signup.inviteBody", {
+            org: invitePreview.organizationName,
+            role: invitePreview.roleLabel,
+            email: invitePreview.maskedEmail,
+          })}
         </AuthAlert>
       ) : null}
 
       {showGoogleOAuth && !inviteToken ? (
         <div className="auth-social">
-          <GoogleSignInButton label="Sign up with Google" />
+          <GoogleSignInButton label={t("auth.google.signUp")} />
           <div className="auth-divider" role="presentation">
-            <span>or sign up with email</span>
+            <span>{t("auth.signup.orEmail")}</span>
           </div>
         </div>
       ) : null}
 
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <div className="auth-form-grid">
-          <AuthField label="Full name" htmlFor="signup-name" icon={<FiUser aria-hidden="true" />} required>
-            <input id="signup-name" type="text" name="name" autoComplete="name" placeholder="Your name" required />
+          <AuthField label={t("auth.fullName")} htmlFor="signup-name" icon={<FiUser aria-hidden="true" />} required>
+            <input
+              id="signup-name"
+              type="text"
+              name="name"
+              autoComplete="name"
+              placeholder={t("auth.signup.namePlaceholder")}
+              required
+            />
           </AuthField>
 
           {!inviteToken ? (
             <AuthField
-              label="Organization"
+              label={t("auth.organization")}
               htmlFor="signup-org"
               icon={<FiBriefcase aria-hidden="true" />}
-              hint="Farm, cooperative, or company name"
+              hint={t("auth.signup.organizationHint")}
               required
             >
               <input
@@ -155,28 +170,28 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
                 type="text"
                 name="organization"
                 autoComplete="organization"
-                placeholder="Farm or company name"
+                placeholder={t("auth.signup.orgPlaceholder")}
                 required
               />
             </AuthField>
           ) : null}
 
-          <AuthField label="Email address" htmlFor="signup-email" icon={<FiMail aria-hidden="true" />} required>
+          <AuthField label={t("auth.email")} htmlFor="signup-email" icon={<FiMail aria-hidden="true" />} required>
             <input
               id="signup-email"
               type="email"
               name="email"
               autoComplete="email"
-              placeholder="you@farm.com"
+              placeholder={t("auth.emailPlaceholder")}
               required
             />
           </AuthField>
 
           <div className="auth-form-grid-span">
             <AuthField
-              label="Password"
+              label={t("auth.password")}
               htmlFor="signup-password"
-              hint="At least 12 characters with upper, lower, and number"
+              hint={t("auth.signup.passwordHint")}
               required
               unwrapped
             >
@@ -184,7 +199,7 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
                 id="signup-password"
                 name="password"
                 autoComplete="new-password"
-                placeholder="Create a strong password"
+                placeholder={t("auth.signup.passwordPlaceholder")}
                 required
                 minLength={12}
                 value={password}
@@ -197,17 +212,21 @@ export function SignupForm({ showGoogleOAuth = false }: { showGoogleOAuth?: bool
 
         <label className="auth-check auth-terms">
           <input type="checkbox" name="terms" required />
-          <span>I agree to receive account and workspace updates.</span>
+          <span>{t("auth.signup.termsConsent")}</span>
         </label>
 
         {error ? (
-          <AuthAlert variant="error" title="Could not create account">
+          <AuthAlert variant="error" title={t("auth.signup.errorTitle")}>
             {error}
           </AuthAlert>
         ) : null}
 
         <Button className="auth-submit" variant="primary" type="submit" fullWidth disabled={isSubmitting}>
-          {isSubmitting ? "Creating account…" : inviteToken ? "Join workspace" : "Create account"}
+          {isSubmitting
+            ? t("auth.signup.submitting")
+            : inviteToken
+              ? t("auth.signup.submitJoin")
+              : t("auth.signup.submit")}
         </Button>
       </form>
     </>

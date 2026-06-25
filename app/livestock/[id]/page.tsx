@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { type FormEvent, useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { Button } from "../../../components/Button";
 import { DataList } from "../../../components/DataList";
 import { ReadOnlyBanner } from "../../../components/ReadOnlyBanner";
+import { useLanguage } from "../../../components/LanguageSelector";
 import { usePermissions } from "../../../hooks/usePermissions";
 import {
   LIVESTOCK_RECORD_TYPES,
@@ -15,10 +16,13 @@ import {
 import type { LivestockDetail } from "../../../lib/types";
 
 export default function LivestockDetailPage() {
+  const { t } = useLanguage();
   const params = useParams();
+  const router = useRouter();
   const id = typeof params.id === "string" ? params.id : "";
   const { can } = usePermissions();
   const canManage = can("canManageLivestock");
+  const canDelete = can("canDeleteLivestock");
   const [livestock, setLivestock] = useState<LivestockDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -28,6 +32,8 @@ export default function LivestockDetailPage() {
   const [recordWeight, setRecordWeight] = useState("");
   const [recordError, setRecordError] = useState("");
   const [isSavingRecord, setIsSavingRecord] = useState(false);
+  const [isRemoving, setIsRemoving] = useState(false);
+  const [removeError, setRemoveError] = useState("");
 
   function loadDetail() {
     return fetch(`/api/livestock/${id}`)
@@ -67,7 +73,7 @@ export default function LivestockDetailPage() {
       });
       const data = (await response.json()) as { error?: string };
       if (!response.ok) {
-        throw new Error(data.error ?? "Unable to add record.");
+        throw new Error(data.error ?? t("livestock.detail.errors.addRecord"));
       }
 
       setRecordTitle("");
@@ -76,21 +82,48 @@ export default function LivestockDetailPage() {
       await loadDetail();
     } catch (caughtError) {
       setRecordError(
-        caughtError instanceof Error ? caughtError.message : "Unable to add record."
+        caughtError instanceof Error ? caughtError.message : t("livestock.detail.errors.addRecord"),
       );
     } finally {
       setIsSavingRecord(false);
     }
   }
 
+  async function handleRemoveLivestock() {
+    if (!window.confirm(t("livestock.confirmRemove", { label: livestock?.label ?? "" }))) {
+      return;
+    }
+
+    setRemoveError("");
+    setIsRemoving(true);
+
+    try {
+      const response = await fetch(`/api/livestock/${id}`, { method: "DELETE" });
+      const data = (await response.json()) as { message?: string; error?: string };
+
+      if (!response.ok) {
+        throw new Error(data.error ?? t("livestock.errors.removeFailed"));
+      }
+
+      router.push("/livestock");
+    } catch (caughtError) {
+      setRemoveError(
+        caughtError instanceof Error ? caughtError.message : t("livestock.errors.removeFailed"),
+      );
+    } finally {
+      setIsRemoving(false);
+    }
+  }
+
   if (loading) {
-    return <p className="form-hint">Loading livestock…</p>;
+    return <p className="form-hint">{t("livestock.loading")}</p>;
   }
 
   if (missing || !livestock) {
     return (
       <div className="empty-state">
-        Livestock record not found. <Link href="/livestock">Back to livestock</Link>
+        {t("livestock.detail.notFound")}{" "}
+        <Link href="/livestock">{t("livestock.detail.back")}</Link>
       </div>
     );
   }
@@ -98,56 +131,73 @@ export default function LivestockDetailPage() {
   const healthClass =
     livestock.healthStatus === "HEALTHY" ? "healthy" : "attention";
 
+  const headLabel =
+    livestock.headCount === 1 ? t("livestock.headSingular") : t("livestock.headPlural");
+
   return (
     <div className="page">
       <section className="section farm-detail-hero">
         <div>
           <Link className="back-link" href="/livestock">
-            Back to livestock
+            {t("livestock.detail.back")}
           </Link>
           <h1>{livestock.label}</h1>
           <p>
             {formatLivestockSpecies(livestock.species)} · {livestock.farm} · {livestock.headCount}{" "}
-            head{livestock.headCount === 1 ? "" : "s"}
+            {headLabel}
           </p>
         </div>
-        <span className={`status-pill ${healthClass}`}>{livestock.healthLabel}</span>
+        <div className="section-toolbar">
+          <span className={`status-pill ${healthClass}`}>{livestock.healthLabel}</span>
+          {canDelete ? (
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={isRemoving}
+              onClick={handleRemoveLivestock}
+            >
+              {isRemoving ? t("common.removing") : t("livestock.detail.remove")}
+            </Button>
+          ) : null}
+        </div>
       </section>
+
+      {removeError ? <p className="form-error">{removeError}</p> : null}
 
       <ReadOnlyBanner />
 
       <section className="section">
         <div className="detail-grid field-meta-grid">
           <div className="detail-card">
-            <span>Species</span>
+            <span>{t("livestock.detail.species")}</span>
             <strong>{livestock.speciesLabel}</strong>
           </div>
           <div className="detail-card">
-            <span>Breed</span>
+            <span>{t("livestock.detail.breed")}</span>
             <strong>{livestock.breed}</strong>
           </div>
           <div className="detail-card">
-            <span>Status</span>
+            <span>{t("common.status")}</span>
             <strong>{formatLivestockStatus(livestock.status)}</strong>
           </div>
           <div className="detail-card">
-            <span>Pen / location</span>
+            <span>{t("livestock.detail.penLocation")}</span>
             <strong>{livestock.penLocation}</strong>
           </div>
           <div className="detail-card">
-            <span>Tag ID</span>
+            <span>{t("livestock.detail.tagId")}</span>
             <strong>{livestock.tagId}</strong>
           </div>
           <div className="detail-card">
-            <span>Weight</span>
+            <span>{t("livestock.detail.weight")}</span>
             <strong>{livestock.weightKg}</strong>
           </div>
           <div className="detail-card">
-            <span>Birth date</span>
+            <span>{t("livestock.detail.birthDate")}</span>
             <strong>{livestock.birthDate}</strong>
           </div>
           <div className="detail-card">
-            <span>Acquired</span>
+            <span>{t("livestock.detail.acquired")}</span>
             <strong>{livestock.acquiredDate}</strong>
           </div>
         </div>
@@ -161,8 +211,8 @@ export default function LivestockDetailPage() {
       <section className="section">
         <div className="section-header">
           <div>
-            <h2>Care records</h2>
-            <p>Vaccinations, health checks, weights, and treatments.</p>
+            <h2>{t("livestock.detail.recordsTitle")}</h2>
+            <p>{t("livestock.detail.recordsDesc")}</p>
           </div>
         </div>
 
@@ -170,7 +220,7 @@ export default function LivestockDetailPage() {
           <form className="farm-form" onSubmit={handleAddRecord} style={{ marginBottom: 20 }}>
             <div className="form-grid">
               <label>
-                Record type
+                {t("livestock.detail.recordType")}
                 <select value={recordType} onChange={(e) => setRecordType(e.target.value)}>
                   {LIVESTOCK_RECORD_TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -180,17 +230,17 @@ export default function LivestockDetailPage() {
                 </select>
               </label>
               <label>
-                Title
+                {t("livestock.detail.recordTitle")}
                 <input
                   value={recordTitle}
                   onChange={(e) => setRecordTitle(e.target.value)}
-                  placeholder="Annual vaccination"
+                  placeholder={t("livestock.detail.recordTitlePlaceholder")}
                   required
                 />
               </label>
               {recordType === "weight" ? (
                 <label>
-                  Weight (kg)
+                  {t("livestock.detail.weightKg")}
                   <input
                     type="number"
                     min={0}
@@ -201,7 +251,7 @@ export default function LivestockDetailPage() {
                 </label>
               ) : null}
               <label className="form-grid-full">
-                Notes
+                {t("common.notes")}
                 <textarea
                   value={recordNotes}
                   onChange={(e) => setRecordNotes(e.target.value)}
@@ -211,7 +261,7 @@ export default function LivestockDetailPage() {
             </div>
             {recordError ? <p className="form-error">{recordError}</p> : null}
             <Button variant="primary" type="submit" disabled={isSavingRecord}>
-              {isSavingRecord ? "Saving…" : "Add record"}
+              {isSavingRecord ? t("common.saving") : t("livestock.detail.addRecord")}
             </Button>
           </form>
         ) : null}
@@ -219,12 +269,12 @@ export default function LivestockDetailPage() {
         <DataList
           rows={livestock.records}
           rowKey={(record) => record.id}
-          emptyMessage="No care records yet."
+          emptyMessage={t("livestock.detail.recordsEmpty")}
           columns={[
-            { key: "recordedAt", label: "Date" },
-            { key: "type", label: "Type", hideOnMobile: true },
-            { key: "title", label: "Title" },
-            { key: "notes", label: "Notes", hideOnMobile: true },
+            { key: "recordedAt", label: t("livestock.table.date") },
+            { key: "type", label: t("livestock.table.type"), hideOnMobile: true },
+            { key: "title", label: t("livestock.table.title") },
+            { key: "notes", label: t("common.notes"), hideOnMobile: true },
           ]}
         />
       </section>

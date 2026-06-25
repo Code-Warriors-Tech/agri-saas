@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { NotificationType } from "@prisma/client";
 import { requireAuth } from "../../../lib/api-auth";
+import { isPreferenceNotification } from "../../../lib/create-notification";
 import { prisma } from "../../../lib/prisma";
 
 export async function GET(request: Request) {
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const unreadOnly = searchParams.get("unreadOnly") === "true";
 
-    const notifications = await prisma.notification.findMany({
+    const rows = await prisma.notification.findMany({
       where: {
         userId: auth.user!.id,
         ...(unreadOnly ? { read: false } : {}),
@@ -21,7 +22,10 @@ export async function GET(request: Request) {
       orderBy: { createdAt: "desc" },
     });
 
-    return NextResponse.json({ notifications });
+    const notifications = rows.filter((row) => !isPreferenceNotification(row.metadata));
+    const unreadCount = notifications.filter((row) => !row.read).length;
+
+    return NextResponse.json({ notifications, unreadCount });
   } catch {
     return NextResponse.json(
       { error: "Unable to fetch notifications." },

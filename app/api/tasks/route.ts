@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
+import { NotificationType, TaskPriority, TaskStatus } from "@prisma/client";
 import { requireAuth, requirePermission } from "../../../lib/api-auth";
+import { createInAppNotification } from "../../../lib/create-notification";
 import { mapTaskRow } from "../../../lib/mappers";
 import { prisma } from "../../../lib/prisma";
 import { farmIdsForUser } from "../../../lib/scope";
-import { TaskPriority, TaskStatus } from "@prisma/client";
 
 export async function GET() {
   const auth = await requireAuth();
@@ -76,6 +77,22 @@ export async function POST(request: Request) {
       },
       include: { assignedTo: { select: { name: true } } },
     });
+
+    if (task.assignedToId) {
+      const dueLabel = task.dueDate
+        ? task.dueDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+        : "No due date";
+
+      await createInAppNotification({
+        userId: task.assignedToId,
+        title: "New task assigned",
+        message: `${title} — due ${dueLabel}.`,
+        type: NotificationType.TASK,
+        priority: priority === TaskPriority.URGENT ? "urgent" : priority === TaskPriority.HIGH ? "high" : "normal",
+        actionUrl: "/tasks",
+        metadata: { taskId: task.id },
+      });
+    }
 
     return NextResponse.json({ task: mapTaskRow(task) }, { status: 201 });
   } catch (error) {

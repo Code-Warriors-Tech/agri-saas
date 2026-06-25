@@ -1,19 +1,39 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthAlert } from "./AuthAlert";
 import { AuthField } from "./AuthField";
 import { Button } from "./Button";
+import { useLanguage } from "./LanguageSelector";
 import { PasswordInput } from "./PasswordInput";
 import { PasswordStrength } from "./PasswordStrength";
-import { validatePassword } from "../lib/password-policy";
+import { PASSWORD_MIN_LENGTH } from "../lib/password-policy";
 import { parseJsonResponse, readApiResponse, toUserFetchError } from "../lib/api-response";
+
+function getPasswordValidationError(
+  t: (key: string, params?: Record<string, string | number>) => string,
+  password: string,
+): string | null {
+  if (password.length < PASSWORD_MIN_LENGTH) {
+    return t("auth.password.minLength", { min: PASSWORD_MIN_LENGTH });
+  }
+  if (!/[a-z]/.test(password)) {
+    return t("auth.password.lowercase");
+  }
+  if (!/[A-Z]/.test(password)) {
+    return t("auth.password.uppercase");
+  }
+  if (!/[0-9]/.test(password)) {
+    return t("auth.password.number");
+  }
+  return null;
+}
 
 export function ResetPasswordForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { t } = useLanguage();
   const token = searchParams.get("token");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -24,7 +44,7 @@ export function ResetPasswordForm() {
   useEffect(() => {
     if (!token) {
       setStatus("invalid");
-      setError("Missing reset token.");
+      setError(t("auth.reset.missingToken"));
       return;
     }
 
@@ -32,28 +52,28 @@ export function ResetPasswordForm() {
       .then(async (res) => {
         if (!res.ok) {
           const data = await parseJsonResponse<{ error?: string }>(res);
-          throw new Error(data.error ?? "Invalid or expired reset link.");
+          throw new Error(data.error ?? t("auth.reset.invalid"));
         }
         setStatus("ready");
       })
       .catch((caughtError: unknown) => {
         setStatus("invalid");
-        setError(toUserFetchError(caughtError, "Invalid or expired reset link."));
+        setError(toUserFetchError(caughtError, t("auth.reset.invalid")));
       });
-  }, [token]);
+  }, [token, t]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
-    const passwordError = validatePassword(password);
+    const passwordError = getPasswordValidationError(t, password);
     if (passwordError) {
       setError(passwordError);
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Passwords do not match.");
+      setError(t("auth.reset.passwordMismatch"));
       return;
     }
 
@@ -68,12 +88,12 @@ export function ResetPasswordForm() {
 
       await readApiResponse<{ message?: string; error?: string }>(
         response,
-        "Unable to reset password.",
+        t("auth.reset.errorReset"),
       );
 
       router.replace("/login?reset=success");
     } catch (caughtError) {
-      setError(toUserFetchError(caughtError, "Unable to reset password. Please try again later."));
+      setError(toUserFetchError(caughtError, t("auth.reset.errorResetRetry")));
       setIsSubmitting(false);
     }
   }
@@ -82,7 +102,7 @@ export function ResetPasswordForm() {
     return (
       <div className="auth-status" role="status">
         <span className="auth-spinner" aria-hidden="true" />
-        Validating reset link…
+        {t("auth.reset.validating")}
       </div>
     );
   }
@@ -90,9 +110,9 @@ export function ResetPasswordForm() {
   if (status === "invalid") {
     return (
       <>
-        <AuthAlert variant="error">{error || "Invalid or expired reset link."}</AuthAlert>
+        <AuthAlert variant="error">{error || t("auth.reset.invalid")}</AuthAlert>
         <Button className="auth-submit" variant="primary" href="/forgot-password" fullWidth>
-          Request a new link
+          {t("auth.reset.requestNewLink")}
         </Button>
       </>
     );
@@ -100,12 +120,12 @@ export function ResetPasswordForm() {
 
   return (
     <form className="auth-form" onSubmit={handleSubmit} noValidate>
-      <AuthField label="New password" htmlFor="reset-password" required unwrapped>
+      <AuthField label={t("auth.newPassword")} htmlFor="reset-password" required unwrapped>
         <PasswordInput
           id="reset-password"
           name="password"
           autoComplete="new-password"
-          placeholder="Create a strong password"
+          placeholder={t("auth.signup.passwordPlaceholder")}
           required
           minLength={12}
           value={password}
@@ -114,12 +134,12 @@ export function ResetPasswordForm() {
       </AuthField>
       <PasswordStrength password={password} />
 
-      <AuthField label="Confirm password" htmlFor="reset-password-confirm" required unwrapped>
+      <AuthField label={t("auth.confirmPassword")} htmlFor="reset-password-confirm" required unwrapped>
         <PasswordInput
           id="reset-password-confirm"
           name="confirmPassword"
           autoComplete="new-password"
-          placeholder="Re-enter your password"
+          placeholder={t("auth.confirmPasswordPlaceholder")}
           required
           minLength={12}
           value={confirmPassword}
@@ -130,7 +150,7 @@ export function ResetPasswordForm() {
       {error ? <AuthAlert variant="error">{error}</AuthAlert> : null}
 
       <Button className="auth-submit" variant="primary" type="submit" fullWidth disabled={isSubmitting}>
-        {isSubmitting ? "Updating password…" : "Update password"}
+        {isSubmitting ? t("auth.reset.submitting") : t("auth.reset.submit")}
       </Button>
     </form>
   );

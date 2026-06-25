@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     }
 
     const role = roleInput as UserRole;
-    if (!canAssignRole(session.user.role as UserRole, role)) {
+    if (!canAssignRole(session.user.role, roleInput)) {
       return NextResponse.json({ error: "You cannot assign this role." }, { status: 403 });
     }
 

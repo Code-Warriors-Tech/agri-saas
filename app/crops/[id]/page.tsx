@@ -2,10 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
+import { FiArrowLeft } from "react-icons/fi";
 import { useParams } from "next/navigation";
 import { usePermissions } from "../../../hooks/usePermissions";
 import type { CropListItem } from "../../../lib/types";
 import { Button } from "../../../components/Button";
+import { useLanguage } from "../../../components/LanguageSelector";
 
 const growthStages = [
   "PLANNING",
@@ -38,6 +40,7 @@ function parseArea(value: string) {
 }
 
 export default function CropDetailsPage() {
+  const { t } = useLanguage();
   const params = useParams();
   const id = typeof params.id === "string" ? params.id : "";
   const { can } = usePermissions();
@@ -97,7 +100,7 @@ export default function CropDetailsPage() {
         body: JSON.stringify({ variety: form.variety }),
       });
       if (!varietyResponse.ok) {
-        throw new Error("Unable to update crop details.");
+        throw new Error(t("crops.detail.errors.updateDetails"));
       }
 
       const cycleResponse = await fetch(`/api/crops/${id}/cycle`, {
@@ -113,27 +116,30 @@ export default function CropDetailsPage() {
       });
       const cycleData = (await cycleResponse.json()) as { error?: string };
       if (!cycleResponse.ok) {
-        throw new Error(cycleData.error ?? "Unable to update crop tracking.");
+        throw new Error(cycleData.error ?? t("crops.detail.errors.updateTracking"));
       }
 
       await loadCrop();
       setEditing(false);
-      setMessage("Crop tracking updated.");
+      setMessage(t("crops.detail.trackingUpdated"));
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Unable to save changes.");
+      setError(caughtError instanceof Error ? caughtError.message : t("crops.detail.errors.save"));
     } finally {
       setSaving(false);
     }
   }
 
   if (loading) {
-    return <p className="form-hint">Loading crop…</p>;
+    return <p className="form-hint">{t("crops.detail.loading")}</p>;
   }
 
   if (missing || !crop) {
     return (
       <div className="empty-state">
-        Crop not found. <Link href="/crops">Back to crops</Link>
+        <Link className="back-link back-link-icon" href="/crops" aria-label={t("crops.detail.back")}>
+          <FiArrowLeft aria-hidden="true" />
+        </Link>
+        <p>{t("crops.detail.notFound")}</p>
       </div>
     );
   }
@@ -141,8 +147,8 @@ export default function CropDetailsPage() {
   return (
     <div className="page">
       <section className="section">
-        <Link className="back-link" href="/crops">
-          Back to crops
+        <Link className="back-link back-link-icon" href="/crops" aria-label={t("crops.detail.back")}>
+          <FiArrowLeft aria-hidden="true" />
         </Link>
         <div className="section-header">
           <div>
@@ -153,7 +159,7 @@ export default function CropDetailsPage() {
           </div>
           {canEdit ? (
             <Button variant="primary" type="button" onClick={() => setEditing((value) => !value)}>
-              {editing ? "Cancel edit" : "Edit tracking"}
+              {editing ? t("crops.detail.cancelEdit") : t("crops.detail.editTracking")}
             </Button>
           ) : null}
         </div>
@@ -164,15 +170,15 @@ export default function CropDetailsPage() {
           <form className="farm-form" onSubmit={handleSave}>
             <div className="form-grid">
               <label>
-                Variety
+                {t("crops.detail.variety")}
                 <input
                   value={form.variety}
                   onChange={(event) => setForm({ ...form, variety: event.target.value })}
-                  placeholder="Crop variety"
+                  placeholder={t("crops.detail.varietyPlaceholder")}
                 />
               </label>
               <label>
-                Growth stage
+                {t("crops.detail.growthStage")}
                 <select
                   value={form.growthStage}
                   onChange={(event) => setForm({ ...form, growthStage: event.target.value })}
@@ -185,18 +191,18 @@ export default function CropDetailsPage() {
                 </select>
               </label>
               <label>
-                Area (hectares)
+                {t("crops.detail.area")}
                 <input
                   type="number"
                   min="0"
                   step="0.01"
                   value={form.area}
                   onChange={(event) => setForm({ ...form, area: event.target.value })}
-                  placeholder="e.g. 2.5"
+                  placeholder={t("crops.detail.areaPlaceholder")}
                 />
               </label>
               <label>
-                Planting date
+                {t("crops.detail.plantingDate")}
                 <input
                   type="date"
                   value={form.plantingDate}
@@ -204,7 +210,7 @@ export default function CropDetailsPage() {
                 />
               </label>
               <label>
-                Expected harvest date
+                {t("crops.detail.harvestDate")}
                 <input
                   type="date"
                   value={form.expectedHarvestDate}
@@ -212,18 +218,18 @@ export default function CropDetailsPage() {
                 />
               </label>
               <label className="full-width">
-                Notes / next action
+                {t("crops.detail.nextAction")}
                 <textarea
                   value={form.notes}
                   onChange={(event) => setForm({ ...form, notes: event.target.value })}
-                  placeholder="Irrigation schedule, pest watch, etc."
+                  placeholder={t("crops.detail.notesPlaceholder")}
                   rows={3}
                 />
               </label>
             </div>
             {error ? <p className="form-error">{error}</p> : null}
             <Button variant="primary" type="submit" disabled={saving}>
-              {saving ? "Saving…" : "Save tracking details"}
+              {saving ? t("common.saving") : t("crops.detail.saveTracking")}
             </Button>
           </form>
         </section>
@@ -231,32 +237,32 @@ export default function CropDetailsPage() {
         <section className="section">
           <div className="detail-grid">
             <div className="detail-card">
-              <span>Growth stage</span>
+              <span>{t("crops.detail.growthStage")}</span>
               <strong>{crop.growthStage}</strong>
             </div>
             <div className="detail-card">
-              <span>Area</span>
+              <span>{t("crops.detail.area")}</span>
               <strong>{crop.area}</strong>
             </div>
             <div className="detail-card">
-              <span>Planted</span>
+              <span>{t("crops.detail.planted")}</span>
               <strong>{crop.plantingDate}</strong>
             </div>
             <div className="detail-card">
-              <span>Harvest window</span>
+              <span>{t("crops.detail.harvestWindow")}</span>
               <strong>{crop.harvestWindow}</strong>
             </div>
             <div className="detail-card">
-              <span>Health</span>
+              <span>{t("crops.detail.health")}</span>
               <strong>{crop.health}</strong>
             </div>
             <div className="detail-card">
-              <span>Notes</span>
+              <span>{t("common.notes")}</span>
               <strong>{crop.nextAction}</strong>
             </div>
           </div>
           {canEdit && (isEmpty(crop.plantingDate) || isEmpty(crop.growthStage) || isEmpty(crop.area)) ? (
-            <p className="form-hint">Some tracking fields are empty. Click Edit tracking to complete the crop cycle.</p>
+            <p className="form-hint">{t("crops.detail.incompleteHintEdit")}</p>
           ) : null}
         </section>
       )}
