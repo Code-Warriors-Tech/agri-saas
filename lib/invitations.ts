@@ -1,7 +1,8 @@
 import { prisma } from "./prisma";
 import { buildAppUrl } from "./email";
+import { FREE_PLAN_MAX_USERS } from "./subscription-plans";
 
-export const FREE_PLAN_MAX_USERS = 10;
+export { FREE_PLAN_MAX_USERS };
 
 /** Bump legacy free workspaces that were created with maxUsers: 1. */
 export async function ensureFreePlanSeatLimit(organization: {

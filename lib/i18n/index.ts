@@ -70,5 +70,3 @@ export function getDateLocale(locale: Locale) {
   };
   return map[locale] ?? "en-US";
 }
-
-export { enMessages };

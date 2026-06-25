@@ -38,9 +38,19 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanConf
   },
 };
 
+export const FREE_PLAN_MAX_USERS = SUBSCRIPTION_PLANS.free.maxUsers;
+
 export function getSubscriptionPlan(plan: string): SubscriptionPlanConfig | null {
   const key = plan.trim().toLowerCase() as SubscriptionPlanId;
   return SUBSCRIPTION_PLANS[key] ?? null;
+}
+
+export function getPlanLimits(plan: string) {
+  const config = getSubscriptionPlan(plan);
+  if (!config) {
+    return null;
+  }
+  return { maxUsers: config.maxUsers, maxFarms: config.maxFarms };
 }
 
 export function isPaidSubscriptionPlan(plan: string): plan is PaidPlanId {

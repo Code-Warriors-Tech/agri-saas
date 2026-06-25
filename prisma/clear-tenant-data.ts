@@ -50,3 +50,23 @@ export async function clearAllTenantData(preserveSuperAdmins = true) {
 
   await prisma.organization.deleteMany();
 }
+
+async function runClearMockCli() {
+  console.log("🧹 Clearing mock/demo tenant data…");
+  await clearAllTenantData(true);
+  console.log("✅ Mock data cleared. SUPER_ADMIN accounts were preserved.");
+  console.log("   Real sign-ups and operational data will now appear live in Platform admin.");
+}
+
+const invokedDirectly = process.argv[1]?.replace(/\\/g, "/").includes("clear-tenant-data");
+
+if (invokedDirectly) {
+  runClearMockCli()
+    .catch((error) => {
+      console.error("❌ Failed to clear mock data:", error);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}

@@ -135,8 +135,9 @@ agri-saas/
 
 - `npm run db:generate` - Generate Prisma Client
 - `npm run db:push` - Push schema changes to database
-- `npm run db:migrate` - Create and apply migrations
-- `npm run db:seed` - Seed database with sample data
+- `npm run db:seed` - Seed Super Admin and reset tenant data (live-data mode)
+- `npm run db:clear-mock` - Clear tenant/demo data while keeping Super Admin
+- `npm run lint` - Run ESLint
 - `npm run db:studio` - Open Prisma Studio (visual database editor)
 
 ## Environment Variables

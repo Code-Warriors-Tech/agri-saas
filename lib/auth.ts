@@ -1,5 +1,5 @@
 import { UserRole } from '@prisma/client';
-import { FREE_PLAN_MAX_USERS } from './invitations';
+import { FREE_PLAN_MAX_USERS } from './subscription-plans';
 import { checkRateLimit } from './rate-limit';
 import { generateSecureToken } from './security';
 import bcrypt from 'bcryptjs';

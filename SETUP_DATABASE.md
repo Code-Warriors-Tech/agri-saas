@@ -92,9 +92,9 @@ Your application should now be running at `http://localhost:3000` with a fully f
 ## Useful Commands
 
 - `npm run db:generate` - Generate Prisma Client
-- `npm run db:push` - Push schema changes to database (development)
-- `npm run db:migrate` - Create and apply migrations (production)
-- `npm run db:seed` - Seed database with sample data
+- `npm run db:push` - Push schema changes to database (development and deploy)
+- `npm run db:seed` - Seed Super Admin account (no demo tenants)
+- `npm run db:clear-mock` - Clear tenant data while preserving Super Admin
 - `npm run db:studio` - Open Prisma Studio (visual database editor)
 
 ## Prisma Studio
@@ -140,7 +140,7 @@ For production:
 1. Use environment variables in your hosting platform (Vercel, Railway, etc.)
 2. Set `NODE_ENV=production`
 3. Consider using connection pooling for better performance
-4. Use `prisma migrate deploy` instead of `db:push`
+4. Schema sync uses `prisma db push` during build (`vercel-build` script)
 
 ## Setting Up Google Authentication
 

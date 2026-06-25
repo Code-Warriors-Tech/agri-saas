@@ -144,7 +144,7 @@ export function isReadOnlyRole(role: string | undefined | null) {
 }
 
 /** Maps app routes to the permission required to open the page */
-export function getRoutePermission(pathname: string): PermissionKey | null {
+function getRoutePermission(pathname: string): PermissionKey | null {
   if (pathname.startsWith("/admin")) {
     return "canManagePlatform";
   }

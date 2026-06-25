@@ -1,15 +1,10 @@
 import { NextResponse } from "next/server";
 import { logSuperAdminAction } from "../../../../../lib/admin-audit";
 import { requireSuperAdmin } from "../../../../../lib/api-auth";
+import { getPlanLimits } from "../../../../../lib/subscription-plans";
 import { prisma } from "../../../../../lib/prisma";
 
 type RouteContext = { params: Promise<{ id: string }> };
-
-const PLAN_LIMITS: Record<string, { maxUsers: number; maxFarms: number }> = {
-  free: { maxUsers: 10, maxFarms: 3 },
-  pro: { maxUsers: 10, maxFarms: 5 },
-  enterprise: { maxUsers: 50, maxFarms: 20 },
-};
 
 export async function GET(_request: Request, context: RouteContext) {
   try {
@@ -82,7 +77,11 @@ export async function PATCH(request: Request, context: RouteContext) {
     }
 
     const plan = body.plan?.trim().toLowerCase();
-    const limits = plan ? PLAN_LIMITS[plan] : undefined;
+    const limits = plan ? getPlanLimits(plan) : undefined;
+
+    if (plan && !limits) {
+      return NextResponse.json({ error: "Invalid plan." }, { status: 400 });
+    }
 
     const updated = await prisma.organization.update({
       where: { id },

@@ -1,4 +1,3 @@
-import "./load-env";
 import { UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { clearAllTenantData } from "./clear-tenant-data";
