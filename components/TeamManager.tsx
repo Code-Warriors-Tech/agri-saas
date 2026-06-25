@@ -1,20 +1,19 @@
 "use client";
 
-import { UserRole } from "@prisma/client";
 import { useCallback, useEffect, useState } from "react";
 import { FiUsers } from "react-icons/fi";
 import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
 import { DataList } from "./DataList";
 import { InviteTeamMember } from "./InviteTeamMember";
-import { ROLE_DESCRIPTIONS, WORKFORCE_ROLES } from "../lib/team";
+import { ROLE_DESCRIPTIONS, WORKFORCE_ROLES, type WorkforceRole } from "../lib/team";
 import { formatRole, canAccess } from "../lib/permissions";
 
 type TeamMember = {
   id: string;
   name: string;
   email: string;
-  role: UserRole;
+  role: WorkforceRole;
   roleLabel: string;
   status: string;
   isCurrentUser: boolean;
@@ -23,7 +22,7 @@ type TeamMember = {
 type TeamInvitation = {
   id: string;
   email: string;
-  role: UserRole;
+  role: WorkforceRole;
   roleLabel: string;
   expiresAt: string;
   status: string;
@@ -77,7 +76,7 @@ export function TeamManager() {
     loadTeam();
   }, [loadTeam]);
 
-  async function handleRoleChange(memberId: string, role: UserRole) {
+  async function handleRoleChange(memberId: string, role: WorkforceRole) {
     setMessage("");
     setError("");
     setUpdatingId(memberId);
@@ -196,7 +195,7 @@ export function TeamManager() {
                     className="role-select"
                     value={member.role}
                     disabled={updatingId === member.id}
-                    onChange={(event) => handleRoleChange(member.id, event.target.value as UserRole)}
+                    onChange={(event) => handleRoleChange(member.id, event.target.value as WorkforceRole)}
                     aria-label={`Role for ${member.name}`}
                   >
                     {roleOptions.map((option) => (

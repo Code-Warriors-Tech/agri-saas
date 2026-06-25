@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { formatInviteRole, isInvitationExpired } from "../../../../lib/invitations";
+import { formatRole } from "../../../../lib/permissions";
+import { isInvitationExpired } from "../../../../lib/invitations";
 import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { prisma } from "../../../../lib/prisma";
 import { maskEmail } from "../../../../lib/security";
@@ -31,7 +32,7 @@ export async function GET(request: Request, { params }: RouteContext) {
     return NextResponse.json({
       maskedEmail: maskEmail(invitation.email),
       role: invitation.role,
-      roleLabel: formatInviteRole(invitation.role),
+      roleLabel: formatRole(invitation.role),
       organizationName: invitation.organization.name,
       expiresAt: invitation.expiresAt.toISOString(),
     });

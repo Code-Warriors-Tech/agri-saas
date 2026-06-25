@@ -1,7 +1,7 @@
 "use client";
 
 import { SessionProvider, useSession, signIn, signOut } from "next-auth/react";
-import type { UserRole } from "@prisma/client";
+import type { WorkforceRole } from "../lib/roles";
 import { ReactNode, createContext, useContext, useEffect, useMemo, useState } from "react";
 
 import { mapLoginError } from "../lib/auth-messages";
@@ -26,7 +26,7 @@ export interface AuthUser {
   email: string | null;
   image?: string | null;
   id?: string;
-  role?: UserRole;
+  role?: WorkforceRole;
   organizationId?: string | null;
 }
 

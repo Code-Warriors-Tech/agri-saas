@@ -1,19 +1,12 @@
-import { DefaultSession, DefaultUser } from 'next-auth';
-import { DefaultJWT } from 'next-auth/jwt';
-import { UserRole } from '@prisma/client';
+import { DefaultSession, DefaultUser } from "next-auth";
+import { DefaultJWT } from "next-auth/jwt";
+import type { WorkforceRole } from "../lib/roles";
 
-declare module '@prisma/client' {
-  interface User {
-    role: UserRole;
-    organizationId: string | null;
-  }
-}
-
-declare module 'next-auth' {
+declare module "next-auth" {
   interface Session {
     user: {
       id: string;
-      role: UserRole;
+      role: WorkforceRole;
       organizationId: string | null;
       organization?: {
         id: string;
@@ -21,11 +14,11 @@ declare module 'next-auth' {
         slug: string;
         plan: string;
       } | null;
-    } & DefaultSession['user'];
+    } & DefaultSession["user"];
   }
 
   interface User extends DefaultUser {
-    role: UserRole;
+    role: WorkforceRole;
     organizationId: string | null;
     organization?: {
       id: string;
@@ -36,10 +29,10 @@ declare module 'next-auth' {
   }
 }
 
-declare module 'next-auth/jwt' {
+declare module "next-auth/jwt" {
   interface JWT extends DefaultJWT {
     id: string;
-    role: UserRole;
+    role: WorkforceRole;
     organizationId: string | null;
     organization?: {
       id: string;

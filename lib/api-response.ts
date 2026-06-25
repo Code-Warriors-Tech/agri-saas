@@ -1,13 +1,11 @@
+import { looksLikeJsonParseError } from "./http-errors";
+
 export const SERVICE_UNAVAILABLE_MESSAGE =
   "Something went wrong on our end. Please try again in a moment.";
 
 function looksLikeHtmlResponse(text: string) {
   const trimmed = text.trimStart().toLowerCase();
   return trimmed.startsWith("<!doctype") || trimmed.startsWith("<html") || trimmed.startsWith("<");
-}
-
-function looksLikeJsonParseError(message: string) {
-  return /unexpected token|is not valid json|json\.parse/i.test(message);
 }
 
 function httpErrorMessage(status: number) {

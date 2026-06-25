@@ -1,7 +1,8 @@
-import { Prisma, UserRole } from "@prisma/client";
+import { UserRole } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { NextResponse } from "next/server";
-import { isInvitationExpired } from "../../../../lib/invitations";
+import { FREE_PLAN_MAX_USERS, isInvitationExpired } from "../../../../lib/invitations";
+import { mapDatabaseError, getDatabaseErrorStatus } from "../../../../lib/prisma-errors";
 import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { prisma } from "../../../../lib/prisma";
 import { validatePassword, generateSecureToken } from "../../../../lib/security";
@@ -9,18 +10,6 @@ import { buildAppUrl, sendEmail } from "../../../../lib/email";
 
 const GENERIC_AUTH_ERROR =
   "Unable to create an account with these details. If you already have an account, sign in instead.";
-
-function signupErrorMessage(error: unknown) {
-  if (error instanceof Prisma.PrismaClientInitializationError) {
-    return "Database connection failed. Check DATABASE_URL on the server.";
-  }
-  if (error instanceof Prisma.PrismaClientKnownRequestError) {
-    if (error.code === "P2021") {
-      return "Database tables are missing. Redeploy after running prisma db push.";
-    }
-  }
-  return "Unable to create account.";
-}
 
 export async function POST(request: Request) {
   try {
@@ -158,7 +147,7 @@ export async function POST(request: Request) {
           name: organization!,
           slug: `${slugBase || "farm"}-${Date.now()}`,
           plan: "free",
-          maxUsers: 10,
+          maxUsers: FREE_PLAN_MAX_USERS,
           maxFarms: 3,
         },
       });
@@ -216,9 +205,8 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("[signup]", error);
-    const message = signupErrorMessage(error);
-    const status =
-      error instanceof Prisma.PrismaClientInitializationError ? 503 : 500;
+    const message = mapDatabaseError(error, "Unable to create account.");
+    const status = getDatabaseErrorStatus(error);
     return NextResponse.json({ error: message }, { status });
   }
 }

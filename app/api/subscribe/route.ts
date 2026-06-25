@@ -1,3 +1,4 @@
+import { FREE_PLAN_MAX_USERS } from "../../../lib/invitations";
 import { NextResponse } from "next/server";
 import { requireAuth, requirePermission } from "../../../lib/api-auth";
 import { isSelfServicePlan } from "../../../lib/security";
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
         where: { id: auth.user!.organizationId },
         data: {
           plan: "free",
-          maxUsers: 10,
+          maxUsers: FREE_PLAN_MAX_USERS,
           maxFarms: 3,
         },
       });

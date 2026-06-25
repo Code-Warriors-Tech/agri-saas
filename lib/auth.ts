@@ -171,68 +171,6 @@ export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
 };
 
-export async function getCurrentUser(session?: { user?: { id?: string } }) {
-  if (!session?.user?.id) {
-    return null;
-  }
-
-  return prisma.user.findUnique({
-    where: { id: session.user.id },
-    include: {
-      organization: true,
-    },
-  });
-}
-
-export { ROLE_PERMISSIONS, canAccess as hasPermission } from './permissions';
-
-export async function createOrganizationForUser(
-  userId: string,
-  organizationName: string
-) {
-  const slug = `${organizationName.toLowerCase().replace(/\s+/g, '-')}-${Date.now()}`;
-
-  const organization = await prisma.organization.create({
-    data: {
-      name: organizationName,
-      slug,
-      plan: 'free',
-      maxUsers: FREE_PLAN_MAX_USERS,
-      maxFarms: 3,
-    },
-  });
-
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      organizationId: organization.id,
-      role: UserRole.ADMIN,
-    },
-  });
-
-  await prisma.subscription.create({
-    data: {
-      plan: 'free',
-      status: 'active',
-      userId,
-      organizationId: organization.id,
-    },
-  });
-
-  return organization;
-}
-
-export async function getUserOrganization(userId: string) {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    include: {
-      organization: true,
-    },
-  });
-
-  return user?.organization ?? null;
-}
-
 export async function inviteUserToOrganization(
   organizationId: string,
   invitedById: string,
@@ -252,42 +190,4 @@ export async function inviteUserToOrganization(
       expiresAt,
     },
   });
-}
-
-export async function acceptInvitation(token: string, userId: string) {
-  const invitation = await prisma.organizationInvitation.findUnique({
-    where: { token },
-    include: { organization: true },
-  });
-
-  if (!invitation || invitation.status !== 'pending') {
-    throw new Error('Invalid or expired invitation');
-  }
-
-  if (invitation.expiresAt < new Date()) {
-    throw new Error('Invitation has expired');
-  }
-
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-  });
-
-  if (!user || user.email.toLowerCase() !== invitation.email.toLowerCase()) {
-    throw new Error('Invitation email does not match user email');
-  }
-
-  await prisma.user.update({
-    where: { id: userId },
-    data: {
-      organizationId: invitation.organizationId,
-      role: invitation.role,
-    },
-  });
-
-  await prisma.organizationInvitation.update({
-    where: { id: invitation.id },
-    data: { status: 'accepted' },
-  });
-
-  return invitation.organization;
 }

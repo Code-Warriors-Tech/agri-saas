@@ -1,11 +1,10 @@
 "use client";
 
-import { UserRole } from "@prisma/client";
 import { useState, type FormEvent } from "react";
 import { FiCopy, FiMail, FiUserPlus } from "react-icons/fi";
 import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
-import { WORKFORCE_ROLES } from "../lib/team";
+import { DEFAULT_WORKFORCE_ROLE, WORKFORCE_ROLES, type WorkforceRole } from "../lib/team";
 import { formatRole, canAccess } from "../lib/permissions";
 
 const roleOptions = WORKFORCE_ROLES.map((role) => ({
@@ -24,7 +23,7 @@ export function InviteTeamMember({ seatsUsed = 0, maxUsers = 10, onInvited, comp
   const { user } = useAuth();
   const canManage = canAccess(user?.role, "canManageUsers");
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<UserRole>(UserRole.STAFF);
+  const [inviteRole, setInviteRole] = useState<WorkforceRole>(DEFAULT_WORKFORCE_ROLE);
   const [isInviting, setIsInviting] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -62,7 +61,7 @@ export function InviteTeamMember({ seatsUsed = 0, maxUsers = 10, onInvited, comp
       setMessage(data.message ?? "Invitation created.");
       setInviteUrl(data.invitation?.inviteUrl ?? "");
       setInviteEmail("");
-      setInviteRole(UserRole.STAFF);
+      setInviteRole(DEFAULT_WORKFORCE_ROLE);
       onInvited?.();
     } catch (caughtError) {
       setError(caughtError instanceof Error ? caughtError.message : "Unable to send invitation.");
@@ -114,7 +113,7 @@ export function InviteTeamMember({ seatsUsed = 0, maxUsers = 10, onInvited, comp
           Role
           <select
             value={inviteRole}
-            onChange={(event) => setInviteRole(event.target.value as UserRole)}
+            onChange={(event) => setInviteRole(event.target.value as WorkforceRole)}
             disabled={atCapacity}
           >
             {roleOptions.map((option) => (

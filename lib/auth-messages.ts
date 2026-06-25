@@ -1,3 +1,5 @@
+import { looksLikeInternalError, looksLikeJsonParseError } from "./http-errors";
+
 export const INCORRECT_CREDENTIALS_MESSAGE = "Incorrect credentials";
 export const EMAIL_NOT_VERIFIED_MESSAGE = "Please verify your email before signing in.";
 export const AUTH_UNAVAILABLE_MESSAGE = "Unable to sign in right now. Please try again later.";
@@ -8,14 +10,6 @@ const SAFE_AUTH_MESSAGES = new Set([
   AUTH_UNAVAILABLE_MESSAGE,
 ]);
 
-function looksLikeInternalError(message: string) {
-  return /prisma|invocation|database|connect|ECONNREFUSED|P1001|P1012|P2021/i.test(message);
-}
-
-function looksLikeJsonParseError(message: string) {
-  return /unexpected token|is not valid json|json\.parse/i.test(message);
-}
-
 export function mapLoginError(error: string) {
   const message = error.trim();
 
@@ -23,11 +17,7 @@ export function mapLoginError(error: string) {
     return message;
   }
 
-  if (looksLikeInternalError(message)) {
-    return AUTH_UNAVAILABLE_MESSAGE;
-  }
-
-  if (looksLikeJsonParseError(message)) {
+  if (looksLikeInternalError(message) || looksLikeJsonParseError(message)) {
     return AUTH_UNAVAILABLE_MESSAGE;
   }
 

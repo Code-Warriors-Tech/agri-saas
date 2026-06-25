@@ -20,3 +20,10 @@ export function mapDatabaseError(error: unknown, fallback = "Unable to complete 
 
   return fallback;
 }
+
+export function getDatabaseErrorStatus(error: unknown) {
+  if (error instanceof Prisma.PrismaClientInitializationError) {
+    return 503;
+  }
+  return 500;
+}

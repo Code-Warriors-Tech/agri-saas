@@ -98,17 +98,21 @@ export async function sendEmail(input: SendEmailInput) {
 }
 
 export function buildAppUrl(path: string, request?: Request) {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+
+  if (request) {
+    const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+    const proto =
+      request.headers.get("x-forwarded-proto") ?? new URL(request.url).protocol.replace(":", "");
+    if (host) {
+      return `${proto}://${host}${normalizedPath}`;
+    }
+  }
+
   const configured = process.env.NEXTAUTH_URL?.trim();
   if (configured) {
-    return `${configured.replace(/\/$/, "")}${path}`;
+    return `${configured.replace(/\/$/, "")}${normalizedPath}`;
   }
-  if (request) {
-    const origin = new URL(request.url).origin;
-    return `${origin}${path}`;
-  }
-  return path;
-}
 
-export function isEmailConfigured() {
-  return Boolean(getSmtpConfig() || process.env.RESEND_API_KEY?.trim());
+  return normalizedPath;
 }

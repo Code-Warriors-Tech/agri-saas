@@ -25,7 +25,7 @@ if ($LASTEXITCODE -ne 0) {
   Write-Host "  1. Disconnect VPN (e.g. ProtonVPN) and retry"
   Write-Host "  2. Open Neon Console and wake the project (run any query)"
   Write-Host "  3. Confirm DIRECT_URL matches Neon -> Connection details -> Direct"
-  Write-Host "  4. Schema is already synced on deploy: npm run db:push:remote"
+  Write-Host "  4. Schema is already synced on deploy: npm run vercel:deploy"
   exit $LASTEXITCODE
 }
 
