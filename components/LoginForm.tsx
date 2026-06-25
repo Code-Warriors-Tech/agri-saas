@@ -1,14 +1,21 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { FiLock, FiMail } from "react-icons/fi";
+import { FiMail } from "react-icons/fi";
 import { useAuth } from "./AuthProvider";
+import { AuthAlert } from "./AuthAlert";
+import { AuthField } from "./AuthField";
 import { Button } from "./Button";
 import { GoogleSignInButton } from "./GoogleSignInButton";
+import { PasswordInput } from "./PasswordInput";
+import { mapLoginError } from "../lib/auth-messages";
 
 export function LoginForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boolean }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const passwordReset = searchParams.get("reset") === "success";
   const { login } = useAuth();
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -32,52 +39,64 @@ export function LoginForm({ showGoogleOAuth = false }: { showGoogleOAuth?: boole
       await login({ email, password });
       router.replace("/dashboard");
     } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : "Unable to sign in.");
+      const message = caughtError instanceof Error ? caughtError.message : "Unable to sign in.";
+      setError(mapLoginError(message));
       setIsSubmitting(false);
     }
   }
 
   return (
     <>
+      {passwordReset ? (
+        <AuthAlert variant="success">Your password was updated. Sign in with your new password.</AuthAlert>
+      ) : null}
       {showGoogleOAuth ? (
-        <>
+        <div className="auth-social">
           <GoogleSignInButton />
           <div className="auth-divider" role="presentation">
-            or sign in with email
+            <span>or sign in with email</span>
           </div>
-        </>
+        </div>
       ) : null}
-    <form className="auth-form" onSubmit={handleSubmit}>
-      <label>
-        Email address
-        <span className="auth-input">
-          <FiMail aria-hidden="true" />
-          <input type="email" name="email" autoComplete="email" placeholder="you@farm.com" required />
-        </span>
-      </label>
 
-      <label>
-        Password
-        <span className="auth-input">
-          <FiLock aria-hidden="true" />
-          <input type="password" name="password" autoComplete="current-password" placeholder="Enter password" required />
-        </span>
-      </label>
+      <form className="auth-form" onSubmit={handleSubmit} noValidate>
+        <AuthField label="Email address" htmlFor="login-email" icon={<FiMail aria-hidden="true" />} required>
+          <input
+            id="login-email"
+            type="email"
+            name="email"
+            autoComplete="email"
+            placeholder="you@farm.com"
+            required
+            aria-invalid={Boolean(error)}
+          />
+        </AuthField>
 
-      <div className="auth-options">
-        <label className="auth-check">
-          <input type="checkbox" name="remember" />
-          Remember me
-        </label>
-        <a href="/forgot-password">Forgot password?</a>
-      </div>
+        <AuthField label="Password" htmlFor="login-password" required unwrapped>
+          <PasswordInput
+            id="login-password"
+            name="password"
+            autoComplete="current-password"
+            placeholder="Enter your password"
+            required
+            aria-invalid={Boolean(error)}
+          />
+        </AuthField>
 
-      {error ? <p className="form-error">{error}</p> : null}
+        <div className="auth-options">
+          <label className="auth-check">
+            <input type="checkbox" name="remember" />
+            Remember me
+          </label>
+          <Link href="/forgot-password">Forgot password?</Link>
+        </div>
 
-      <Button className="auth-submit" variant="primary" type="submit" disabled={isSubmitting} fullWidth>
-        {isSubmitting ? "Signing in..." : "Sign in"}
-      </Button>
-    </form>
+        {error ? <AuthAlert variant="error">{error}</AuthAlert> : null}
+
+        <Button className="auth-submit" variant="primary" type="submit" disabled={isSubmitting} fullWidth>
+          {isSubmitting ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
     </>
   );
 }

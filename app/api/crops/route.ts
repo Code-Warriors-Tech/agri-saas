@@ -55,35 +55,40 @@ export async function POST(request: Request) {
       variety?: string;
       category?: string;
       farmId?: string;
+      farmIds?: string[];
     };
 
     const name = body.name?.trim();
-    const farmId = body.farmId?.trim();
+    const farmIdsInput = (body.farmIds?.length ? body.farmIds : body.farmId ? [body.farmId] : [])
+      .map((id) => id.trim())
+      .filter(Boolean);
 
     if (!name) {
       return NextResponse.json({ error: "Crop name is required." }, { status: 400 });
     }
 
-    if (!farmId) {
-      return NextResponse.json({ error: "Farm ID is required." }, { status: 400 });
+    if (farmIdsInput.length === 0) {
+      return NextResponse.json({ error: "Select at least one farm." }, { status: 400 });
     }
 
-    const farm = await prisma.farm.findFirst({
-      where: { id: farmId, ...farmWhereForUser(auth.user!) },
+    const farms = await prisma.farm.findMany({
+      where: { id: { in: farmIdsInput }, ...farmWhereForUser(auth.user!) },
       select: { id: true, organizationId: true },
     });
 
-    if (!farm) {
-      return NextResponse.json({ error: "Farm not found." }, { status: 404 });
+    if (farms.length !== farmIdsInput.length) {
+      return NextResponse.json({ error: "One or more farms were not found." }, { status: 404 });
     }
+
+    const organizationId = farms[0].organizationId;
 
     const crop = await prisma.crop.create({
       data: {
         name,
         variety: body.variety?.trim() || null,
         category: body.category?.trim() || null,
-        organizationId: farm.organizationId,
-        farmCrops: { connect: { id: farmId } },
+        organizationId,
+        farmCrops: { connect: farms.map((farm) => ({ id: farm.id })) },
       },
       include: {
         farmCrops: true,

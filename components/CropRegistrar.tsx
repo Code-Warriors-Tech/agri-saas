@@ -12,14 +12,14 @@ type CropForm = {
   name: string;
   variety: string;
   category: string;
-  farmId: string;
+  farmIds: string[];
 };
 
 const initialForm: CropForm = {
   name: "",
   variety: "",
   category: "",
-  farmId: "",
+  farmIds: [],
 };
 
 type CropRegistrarProps = {
@@ -54,10 +54,19 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
   }, [loadCrops]);
 
   useEffect(() => {
-    if (farms[0]?.id && !form.farmId) {
-      setForm((current) => ({ ...current, farmId: farms[0].id }));
+    if (farms[0]?.id && form.farmIds.length === 0) {
+      setForm((current) => ({ ...current, farmIds: [farms[0].id] }));
     }
-  }, [farms, form.farmId]);
+  }, [farms, form.farmIds.length]);
+
+  function toggleFarm(farmId: string) {
+    setForm((current) => ({
+      ...current,
+      farmIds: current.farmIds.includes(farmId)
+        ? current.farmIds.filter((id) => id !== farmId)
+        : [...current.farmIds, farmId],
+    }));
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,7 +86,7 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
         throw new Error(data.error ?? "Unable to register crop.");
       }
 
-      setForm({ ...initialForm, farmId: farms[0]?.id ?? "" });
+      setForm({ ...initialForm, farmIds: farms[0]?.id ? [farms[0].id] : [] });
       setIsOpen(false);
       setMessage("Crop registered successfully.");
       await loadCrops();
@@ -123,21 +132,25 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
                 required
               />
             </label>
-            <label>
-              Farm
-              <select
-                value={form.farmId}
-                onChange={(e) => setForm({ ...form, farmId: e.target.value })}
-                required
-              >
-                <option value="">Select farm</option>
-                {farms.map((farm) => (
-                  <option key={farm.id} value={farm.id}>
+            <fieldset className="farm-multi-select">
+              <legend>Farms (select one or more)</legend>
+              {farms.length === 0 ? (
+                <p className="form-hint">
+                  No farms yet. <Link href="/farms">Add a farm</Link> first.
+                </p>
+              ) : (
+                farms.map((farm) => (
+                  <label key={farm.id} className="auth-check">
+                    <input
+                      type="checkbox"
+                      checked={form.farmIds.includes(farm.id)}
+                      onChange={() => toggleFarm(farm.id)}
+                    />
                     {farm.name}
-                  </option>
-                ))}
-              </select>
-            </label>
+                  </label>
+                ))
+              )}
+            </fieldset>
             <label>
               Variety
               <input
@@ -156,7 +169,7 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
             </label>
           </div>
           {error ? <p className="form-error">{error}</p> : null}
-          <Button variant="primary" type="submit" disabled={isSubmitting}>
+          <Button variant="primary" type="submit" disabled={isSubmitting || form.farmIds.length === 0}>
             {isSubmitting ? "Saving…" : "Register crop"}
           </Button>
         </form>
@@ -201,7 +214,7 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
             label: "Details",
             render: (crop) => (
               <Button variant="table" href={`/crops/${crop.id}`}>
-                Open
+                Edit
               </Button>
             ),
           },

@@ -88,7 +88,7 @@ export function InviteTeamMember({ seatsUsed = 0, maxUsers = 10, onInvited, comp
           <div>
             <h2>Invite team member</h2>
             <p>
-              Administrators can invite people by email. Share the signup link with the invited address (
+              Administrators can invite people by email. An invitation email is sent automatically (
               {seatsUsed} of {maxUsers} seats used).
             </p>
           </div>
@@ -126,7 +126,7 @@ export function InviteTeamMember({ seatsUsed = 0, maxUsers = 10, onInvited, comp
         </label>
         <Button variant="primary" type="submit" disabled={isInviting || atCapacity}>
           <FiUserPlus aria-hidden="true" />
-          {isInviting ? "Creating invite..." : "Create invitation"}
+          {isInviting ? "Sending invite..." : "Send invitation"}
         </Button>
       </form>
 

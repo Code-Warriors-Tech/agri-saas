@@ -60,7 +60,7 @@ export function mapCrop(
   return {
     id: crop.id,
     name: crop.name,
-    farm: farm?.name ?? "—",
+    farm: crop.farmCrops?.map((f) => f.name).join(", ") || "—",
     area: cycle?.field?.area != null ? `${cycle.field.area} ha` : "—",
     nextAction: cycle?.notes?.trim() || "—",
     variety: crop.variety ?? "—",

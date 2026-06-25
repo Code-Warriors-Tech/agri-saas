@@ -1,23 +1,30 @@
 import Link from "next/link";
-import { AuthBrand } from "../../components/AuthBrand";
+import { Suspense } from "react";
+import { AuthLayout } from "../../components/AuthLayout";
 import { LoginForm } from "../../components/LoginForm";
-import { hasGoogleOAuth } from "../../lib/auth";
+import { hasGoogleOAuth } from "../../lib/oauth-config";
 
 export default function LoginPage() {
   return (
-    <section className="auth-card" aria-labelledby="login-title">
-      <AuthBrand />
-
-      <div className="auth-heading">
-        <h1 id="login-title">Sign in</h1>
-        <p>Access farms, crops, inventory, analytics, and team workflows from one place.</p>
-      </div>
-
-      <LoginForm showGoogleOAuth={hasGoogleOAuth} />
-
-      <p className="auth-switch">
-        New to AgriSaaS? <Link href="/signup">Create an account</Link>
-      </p>
-    </section>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to manage farms, crops, inventory, and your team."
+      footer={
+        <p className="auth-switch">
+          New to AgriSaaS? <Link href="/signup">Create an account</Link>
+        </p>
+      }
+    >
+      <Suspense
+        fallback={
+          <div className="auth-status" role="status">
+            <span className="auth-spinner" aria-hidden="true" />
+            Loading…
+          </div>
+        }
+      >
+        <LoginForm showGoogleOAuth={hasGoogleOAuth} />
+      </Suspense>
+    </AuthLayout>
   );
 }

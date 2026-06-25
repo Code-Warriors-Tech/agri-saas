@@ -45,19 +45,25 @@ export async function POST(request: Request) {
       harvest?: boolean;
       inventory?: boolean;
       delivery?: string;
+      deliveryModes?: string[];
     };
 
     const isPreferenceUpdate =
       typeof body.irrigation === "boolean" ||
       typeof body.harvest === "boolean" ||
       typeof body.inventory === "boolean" ||
-      typeof body.delivery === "string";
+      typeof body.delivery === "string" ||
+      Array.isArray(body.deliveryModes);
+
+    const deliveryModes =
+      body.deliveryModes?.filter(Boolean) ??
+      (body.delivery ? [body.delivery] : ["Email", "In-app"]);
 
     const title = body.title?.trim() || (isPreferenceUpdate ? "Notification preferences updated" : "");
     const message =
       body.message?.trim() ||
       (isPreferenceUpdate
-        ? `Alerts will be delivered via ${body.delivery || "Email"}.`
+        ? `Alerts will be delivered via ${deliveryModes.join(", ")}.`
         : "");
     const requestedType = body.type?.trim().toUpperCase();
     const type = requestedType && requestedType in NotificationType
@@ -82,7 +88,7 @@ export async function POST(request: Request) {
               irrigation: body.irrigation,
               harvest: body.harvest,
               inventory: body.inventory,
-              delivery: body.delivery ?? "Email",
+              deliveryModes,
             }
           : undefined,
       },

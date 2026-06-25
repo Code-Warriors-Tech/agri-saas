@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useRef, useState } from "react";
+import { FiMessageCircle, FiX } from "react-icons/fi";
 import { Button } from "./Button";
 
 type ChatMessage = {
@@ -83,11 +84,11 @@ export function CustomerAssistant() {
         <section className="assistant-panel" aria-label="Customer assistant">
           <header className="assistant-header">
             <div>
-              <strong>AI Customer Assistant</strong>
+              <strong>Farm Chat Assistant</strong>
               <span>Online</span>
             </div>
-            <Button variant="icon" type="button" onClick={() => setIsOpen(false)} aria-label="Close assistant">
-              x
+            <Button variant="icon" type="button" onClick={() => setIsOpen(false)} aria-label="Close chat">
+              <FiX aria-hidden="true" />
             </Button>
           </header>
 
@@ -122,8 +123,8 @@ export function CustomerAssistant() {
           </form>
         </section>
       ) : (
-        <Button variant="launcher" type="button" onClick={openAssistant} aria-label="Open customer assistant">
-          AI
+        <Button variant="launcher" type="button" onClick={openAssistant} aria-label="Open chat assistant">
+          <FiMessageCircle aria-hidden="true" />
         </Button>
       )}
     </div>

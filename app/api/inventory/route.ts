@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "../../../lib/api-auth";
 import { mapInventoryRow } from "../../../lib/mappers";
+import { syncOperationalInventory } from "../../../lib/inventory-sync";
 import { prisma } from "../../../lib/prisma";
 import { farmIdsForUser } from "../../../lib/scope";
 
@@ -12,6 +13,8 @@ export async function GET() {
 
   try {
     const farmIds = await farmIdsForUser(prisma, auth.user!);
+    await syncOperationalInventory(farmIds);
+
     const items = await prisma.inventory.findMany({
       where: { farmId: { in: farmIds } },
       orderBy: { name: "asc" },

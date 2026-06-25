@@ -28,6 +28,9 @@ export async function GET() {
       harvestLogs,
       crops,
       livestockRows,
+      cropCount,
+      inventoryCount,
+      taskCount,
     ] = await Promise.all([
       prisma.farm.count({ where: farmWhere }),
       prisma.field.count({ where: { farmId: { in: ids } } }),
@@ -79,6 +82,13 @@ export async function GET() {
       prisma.livestock.findMany({
         where: { farmId: { in: ids } },
         select: { headCount: true, healthStatus: true, status: true },
+      }),
+      prisma.crop.count({ where: { farmCrops: { some: { id: { in: ids } } } } }),
+      prisma.inventory.count({ where: { farmId: { in: ids } } }),
+      prisma.task.count({
+        where: {
+          OR: [{ farmId: { in: ids } }, { assignedToId: user.id }, { createdById: user.id }],
+        },
       }),
     ]);
 
@@ -160,6 +170,9 @@ export async function GET() {
         teamMembers: teamCount,
         totalLivestockHeads,
         livestockNeedingCare,
+        cropCount,
+        inventoryCount,
+        taskCount,
       },
       revenue: {
         total: 0,

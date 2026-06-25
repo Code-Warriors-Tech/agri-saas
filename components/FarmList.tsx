@@ -47,7 +47,7 @@ export function FarmList({ farms }: { farms: Farm[] }) {
           label: "Details",
           render: (farm) => (
             <Button variant="table" href={`/farms/${farm.id}`}>
-              Open
+              Edit
             </Button>
           ),
         },

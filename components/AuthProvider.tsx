@@ -4,6 +4,9 @@ import { SessionProvider, useSession, signIn, signOut } from "next-auth/react";
 import type { UserRole } from "@prisma/client";
 import { ReactNode, createContext, useContext, useEffect, useMemo, useState } from "react";
 
+import { mapLoginError } from "../lib/auth-messages";
+import { readApiResponse } from "../lib/api-response";
+
 export { useSession, signIn, signOut } from "next-auth/react";
 
 interface AuthProviderProps {
@@ -38,7 +41,7 @@ type AuthContextValue = {
     email: string;
     password: string;
     inviteToken?: string;
-  }) => Promise<void>;
+  }) => Promise<{ requiresVerification: boolean }>;
   logout: () => void;
 };
 
@@ -83,7 +86,7 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
       login: async ({ email, password }: { email: string; password: string }) => {
         const result = await signIn("credentials", { email, password, redirect: false });
         if (result?.error) {
-          throw new Error(result.error);
+          throw new Error(mapLoginError(result.error));
         }
       },
       signup: async ({
@@ -92,12 +95,6 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
         email,
         password,
         inviteToken,
-      }: {
-        name: string;
-        organizationName?: string;
-        email: string;
-        password: string;
-        inviteToken?: string;
       }) => {
         const response = await fetch("/api/auth/signup", {
           method: "POST",
@@ -110,15 +107,20 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
             inviteToken,
           }),
         });
-        if (!response.ok) {
-          const error = await response.json();
-          throw new Error(error.error || "Signup failed");
+        const data = await readApiResponse<{ error?: string; requiresVerification?: boolean }>(
+          response,
+          "Signup failed",
+        );
+
+        if (data.requiresVerification) {
+          return { requiresVerification: true };
         }
-        // Sign in after signup
+
         const result = await signIn("credentials", { email, password, redirect: false });
         if (result?.error) {
-          throw new Error(result.error);
+          throw new Error(mapLoginError(result.error));
         }
+        return { requiresVerification: false };
       },
       logout: () => signOut({ redirect: false }),
     }),

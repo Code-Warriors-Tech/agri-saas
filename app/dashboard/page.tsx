@@ -19,6 +19,7 @@ import {
   FiActivity,
 } from "react-icons/fi";
 import Link from "next/link";
+import { OnboardingChecklist } from "../../components/OnboardingChecklist";
 import { RoleBadge } from "../../components/RoleBadge";
 import { useAuth } from "../../components/AuthProvider";
 import { canAccess, ROLE_SUMMARIES, type RoleKey } from "../../lib/permissions";
@@ -34,6 +35,9 @@ type DashboardData = {
     teamMembers: number;
     totalLivestockHeads: number;
     livestockNeedingCare: number;
+    cropCount?: number;
+    inventoryCount?: number;
+    taskCount?: number;
   };
   revenue: {
     total: number;
@@ -188,10 +192,14 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      <div className="onboarding-banner">
-        <strong>Onboarding checklist</strong>
-        <span>1. Farm profile → 2. Crops & livestock → 3. Inventory → 4. Activity tracking</span>
-      </div>
+      <OnboardingChecklist
+        stats={{
+          totalFarms: data.stats.totalFarms,
+          cropCount: data.stats.cropCount ?? 0,
+          inventoryCount: data.stats.inventoryCount ?? 0,
+          taskCount: data.stats.taskCount ?? 0,
+        }}
+      />
 
       <section className="stats-section">
         <div className="stat-card">

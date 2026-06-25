@@ -7,14 +7,17 @@ import { canAccessRoute, getDefaultRouteForRole } from "../lib/permissions";
 import { AuthProvider, useAuth } from "./AuthProvider";
 import { AccessDenied } from "./AccessDenied";
 import { CustomerAssistant } from "./CustomerAssistant";
+import { LanguageProvider } from "./LanguageSelector";
 import { Sidebar } from "./Sidebar";
 
-const authRoutes = ["/login", "/signup", "/forgot-password"];
+const authRoutes = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"];
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <AuthProvider>
-      <AppShellContent>{children}</AppShellContent>
+      <LanguageProvider>
+        <AppShellContent>{children}</AppShellContent>
+      </LanguageProvider>
     </AuthProvider>
   );
 }
@@ -43,14 +46,17 @@ function AppShellContent({ children }: { children: ReactNode }) {
 
   if (!isReady || (!isAuthenticated && !isAuthRoute)) {
     return (
-      <main className="auth-page">
-        <div className="auth-loading">Loading workspace...</div>
-      </main>
+      <div className="auth-shell auth-shell-loading">
+        <div className="auth-status" role="status">
+          <span className="auth-spinner" aria-hidden="true" />
+          Loading workspace…
+        </div>
+      </div>
     );
   }
 
   if (isAuthRoute) {
-    return <main className="auth-page">{children}</main>;
+    return children;
   }
 
   return (

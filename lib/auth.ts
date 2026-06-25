@@ -8,10 +8,9 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import GoogleProvider from 'next-auth/providers/google';
 import { PrismaAdapter } from '@auth/prisma-adapter';
 import { prisma } from './prisma';
+import { INCORRECT_CREDENTIALS_MESSAGE, EMAIL_NOT_VERIFIED_MESSAGE, toUserAuthError } from './auth-messages';
 
-const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
-const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-export const hasGoogleOAuth = Boolean(googleClientId && googleClientSecret);
+import { getGoogleOAuthCredentials, hasGoogleOAuth } from './oauth-config';
 
 const allowGoogleSignup = process.env.ALLOW_GOOGLE_SIGNUP === 'true';
 
@@ -21,8 +20,8 @@ export const authOptions: NextAuthOptions = {
     ...(hasGoogleOAuth
       ? [
           GoogleProvider({
-            clientId: googleClientId!,
-            clientSecret: googleClientSecret!,
+            clientId: getGoogleOAuthCredentials()!.clientId,
+            clientSecret: getGoogleOAuthCredentials()!.clientSecret,
           }),
         ]
       : []),
@@ -37,12 +36,12 @@ export const authOptions: NextAuthOptions = {
         const password = credentials?.password;
 
         if (!email || !password) {
-          return null;
+          throw new Error(INCORRECT_CREDENTIALS_MESSAGE);
         }
 
         const loginLimit = checkRateLimit(`login:${email}`, 10, 15 * 60 * 1000);
         if (!loginLimit.allowed) {
-          return null;
+          throw new Error(INCORRECT_CREDENTIALS_MESSAGE);
         }
 
         try {
@@ -52,12 +51,16 @@ export const authOptions: NextAuthOptions = {
           });
 
           if (!user?.password) {
-            return null;
+            throw new Error(INCORRECT_CREDENTIALS_MESSAGE);
+          }
+
+          if (!user.emailVerified) {
+            throw new Error(EMAIL_NOT_VERIFIED_MESSAGE);
           }
 
           const passwordValid = await bcrypt.compare(password, user.password);
           if (!passwordValid) {
-            return null;
+            throw new Error(INCORRECT_CREDENTIALS_MESSAGE);
           }
 
           return {
@@ -69,8 +72,8 @@ export const authOptions: NextAuthOptions = {
             organizationId: user.organizationId,
             organization: user.organization,
           };
-        } catch {
-          return null;
+        } catch (error) {
+          throw toUserAuthError(error);
         }
       },
     }),

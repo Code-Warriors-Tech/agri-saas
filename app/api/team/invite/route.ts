@@ -4,6 +4,8 @@ import { inviteUserToOrganization } from "../../../../lib/auth";
 import { requirePermission } from "../../../../lib/api-auth";
 import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { buildInviteUrl, ensureFreePlanSeatLimit } from "../../../../lib/invitations";
+import { sendEmail } from "../../../../lib/email";
+import { formatRole } from "../../../../lib/permissions";
 import { prisma } from "../../../../lib/prisma";
 import { canAssignRole, isValidWorkforceRole } from "../../../../lib/team";
 
@@ -85,6 +87,13 @@ export async function POST(request: Request) {
 
     const inviteUrl = buildInviteUrl(invitation.token, request);
 
+    await sendEmail({
+      to: email,
+      subject: `You're invited to join ${organization.name} on AgriSaaS`,
+      html: `<p>You have been invited to join <strong>${organization.name}</strong> as ${formatRole(role)}.</p><p><a href="${inviteUrl}">Accept invitation</a></p><p>This link expires in 7 days. You can also copy the link: ${inviteUrl}</p>`,
+      text: `Join ${organization.name} on AgriSaaS: ${inviteUrl}`,
+    });
+
     return NextResponse.json(
       {
         invitation: {
@@ -94,7 +103,7 @@ export async function POST(request: Request) {
           expiresAt: invitation.expiresAt.toISOString(),
           inviteUrl,
         },
-        message: `Invitation created for ${email}. Share the invite link so they can join your workspace.`,
+        message: `Invitation email sent to ${email}. They can also use the invite link below.`,
       },
       { status: 201 }
     );

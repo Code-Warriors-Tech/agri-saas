@@ -1,21 +1,23 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Button } from "./Button";
 
 type NotificationPreferences = {
   irrigation: boolean;
   harvest: boolean;
   inventory: boolean;
-  delivery: string;
+  deliveryModes: string[];
 };
 
 const defaultPreferences: NotificationPreferences = {
   irrigation: true,
   harvest: true,
   inventory: false,
-  delivery: "Email",
+  deliveryModes: ["Email", "In-app"],
 };
+
+const deliveryOptions = ["Email", "SMS", "WhatsApp", "In-app"];
 
 export function NotificationSettings() {
   const [preferences, setPreferences] = useState(defaultPreferences);
@@ -24,6 +26,27 @@ export function NotificationSettings() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/notifications/preferences")
+      .then((res) => res.json())
+      .then((data: { preferences?: NotificationPreferences }) => {
+        if (data.preferences) {
+          setPreferences(data.preferences);
+          setDraft(data.preferences);
+        }
+      })
+      .catch(() => undefined);
+  }, []);
+
+  function toggleDeliveryMode(mode: string) {
+    setDraft((current) => ({
+      ...current,
+      deliveryModes: current.deliveryModes.includes(mode)
+        ? current.deliveryModes.filter((item) => item !== mode)
+        : [...current.deliveryModes, mode],
+    }));
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -76,7 +99,7 @@ export function NotificationSettings() {
         <div>
           <strong>Notifications</strong>
           <p>
-            {enabledCount} alert types enabled via {preferences.delivery}.
+            {enabledCount} alert types enabled via {preferences.deliveryModes.join(", ")}.
           </p>
         </div>
         <Button variant="primary" type="button" onClick={() => setIsOpen((open) => !open)}>
@@ -120,14 +143,21 @@ export function NotificationSettings() {
             </label>
           </div>
 
-          <label className="delivery-field">
-            Delivery method
-            <select value={draft.delivery} onChange={(event) => setDraft({ ...draft, delivery: event.target.value })}>
-              <option>Email</option>
-              <option>SMS</option>
-              <option>In-app</option>
-            </select>
-          </label>
+          <fieldset className="delivery-field">
+            <legend>Notification channels (select all that apply)</legend>
+            <div className="delivery-mode-grid">
+              {deliveryOptions.map((mode) => (
+                <label key={mode} className="auth-check">
+                  <input
+                    type="checkbox"
+                    checked={draft.deliveryModes.includes(mode)}
+                    onChange={() => toggleDeliveryMode(mode)}
+                  />
+                  {mode}
+                </label>
+              ))}
+            </div>
+          </fieldset>
 
           {error ? <p className="form-error">{error}</p> : null}
 
@@ -135,7 +165,7 @@ export function NotificationSettings() {
             <Button type="button" onClick={cancelEdit}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit" disabled={isSubmitting}>
+            <Button variant="primary" type="submit" disabled={isSubmitting || draft.deliveryModes.length === 0}>
               {isSubmitting ? "Saving..." : "Save notifications"}
             </Button>
           </div>

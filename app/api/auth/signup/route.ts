@@ -4,7 +4,8 @@ import { NextResponse } from "next/server";
 import { isInvitationExpired } from "../../../../lib/invitations";
 import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { prisma } from "../../../../lib/prisma";
-import { validatePassword } from "../../../../lib/security";
+import { validatePassword, generateSecureToken } from "../../../../lib/security";
+import { buildAppUrl, sendEmail } from "../../../../lib/email";
 
 const GENERIC_AUTH_ERROR =
   "Unable to create an account with these details. If you already have an account, sign in instead.";
@@ -109,6 +110,7 @@ export async function POST(request: Request) {
             name,
             role: invitation.role,
             organizationId: invitation.organizationId,
+            emailVerified: new Date(),
           },
         });
 
@@ -139,6 +141,7 @@ export async function POST(request: Request) {
             organizationId: org.id,
             role: user.role,
           },
+          requiresVerification: false,
         },
         { status: 201 }
       );
@@ -182,6 +185,20 @@ export async function POST(request: Request) {
       return { user: createdUser, org: createdOrg };
     });
 
+    const token = generateSecureToken(32);
+    const expires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    await prisma.verificationToken.create({
+      data: { identifier: email, token, expires },
+    });
+
+    const verifyUrl = buildAppUrl(`/verify-email?token=${encodeURIComponent(token)}`, request);
+    await sendEmail({
+      to: email,
+      subject: "Verify your AgriSaaS account",
+      html: `<p>Hi ${name},</p><p>Welcome to AgriSaaS. Verify your email to sign in:</p><p><a href="${verifyUrl}">Verify email</a></p>`,
+      text: `Verify your AgriSaaS account: ${verifyUrl}`,
+    });
+
     return NextResponse.json(
       {
         user: {
@@ -192,6 +209,8 @@ export async function POST(request: Request) {
           organizationId: org.id,
           role: user.role,
         },
+        requiresVerification: true,
+        message: "Account created. Check your email to verify before signing in.",
       },
       { status: 201 }
     );

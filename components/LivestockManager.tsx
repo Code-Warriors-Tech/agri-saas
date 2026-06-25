@@ -321,7 +321,7 @@ export function LivestockManager({ farmId, compact = false }: LivestockManagerPr
             label: "Details",
             render: (item) => (
               <Button variant="table" href={`/livestock/${item.id}`}>
-                Open
+                Edit
               </Button>
             ),
           },
