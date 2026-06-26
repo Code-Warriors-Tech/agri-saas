@@ -3,8 +3,7 @@ import { NextResponse } from "next/server";
 import { inviteUserToOrganization } from "../../../../lib/auth";
 import { requirePermission } from "../../../../lib/api-auth";
 import { enforceRateLimit } from "../../../../lib/rate-limit";
-import { buildInviteUrl, ensureFreePlanSeatLimit } from "../../../../lib/invitations";
-import { sendRequiredEmail } from "../../../../lib/email";
+import { ensureFreePlanSeatLimit, sendTeamInviteEmail } from "../../../../lib/invitations";
 import { formatRole } from "../../../../lib/permissions";
 import { prisma } from "../../../../lib/prisma";
 import { canAssignRole, isValidWorkforceRole } from "../../../../lib/team";
@@ -85,15 +84,15 @@ export async function POST(request: Request) {
       role
     );
 
-    const inviteUrl = buildInviteUrl(invitation.token, request);
     const roleLabel = formatRole(role);
 
     try {
-      await sendRequiredEmail({
-        to: email,
-        subject: `You're invited to join ${organization.name} on AgriSaaS`,
-        html: `<p>You have been invited to join <strong>${organization.name}</strong> on AgriSaaS as ${roleLabel}.</p><p><a href="${inviteUrl}">Accept invitation</a></p><p>This link expires in 7 days. Sign up with this email address (${email}).</p>`,
-        text: `You have been invited to join ${organization.name} on AgriSaaS as ${roleLabel}. Accept the invitation: ${inviteUrl}. This link expires in 7 days. Sign up with ${email}.`,
+      await sendTeamInviteEmail({
+        email,
+        organizationName: organization.name,
+        roleLabel,
+        token: invitation.token,
+        request,
       });
     } catch (emailError) {
       await prisma.organizationInvitation.delete({ where: { id: invitation.id } });

@@ -37,7 +37,6 @@ type DashboardData = {
     lowInventoryItems: number;
     teamMembers: number;
     totalLivestockHeads: number;
-    livestockNeedingCare: number;
     cropCount?: number;
     inventoryCount?: number;
     taskCount?: number;
@@ -98,7 +97,6 @@ const emptyDashboard: DashboardData = {
     lowInventoryItems: 0,
     teamMembers: 0,
     totalLivestockHeads: 0,
-    livestockNeedingCare: 0,
   },
   revenue: {
     total: 0,

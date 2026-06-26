@@ -13,10 +13,6 @@ export function isEmailOtpIdentifier(identifier: string) {
   return identifier.startsWith(EMAIL_OTP_IDENTIFIER_PREFIX);
 }
 
-export function emailFromOtpIdentifier(identifier: string) {
-  return identifier.slice(EMAIL_OTP_IDENTIFIER_PREFIX.length);
-}
-
 export function generateEmailOtp() {
   return String(randomInt(0, 1_000_000)).padStart(EMAIL_OTP_LENGTH, "0");
 }

@@ -2,7 +2,6 @@ import { prisma } from "./prisma";
 import {
   getSubscriptionPlan,
   isPaidSubscriptionPlan,
-  type PaidPlanId,
   type SubscriptionPlanId,
 } from "./subscription-plans";
 
@@ -56,10 +55,4 @@ export async function activateSubscriptionPlan(input: {
   }
 
   return subscription;
-}
-
-export function assertPaidPlan(plan: string): asserts plan is PaidPlanId {
-  if (!isPaidSubscriptionPlan(plan)) {
-    throw new Error("This plan requires a custom quote.");
-  }
 }

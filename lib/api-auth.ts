@@ -48,7 +48,7 @@ async function loadUserFromDatabase(userId: string): Promise<AuthUser | null> {
   };
 }
 
-export async function getSessionUser() {
+async function getSessionUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.id) {
     return null;

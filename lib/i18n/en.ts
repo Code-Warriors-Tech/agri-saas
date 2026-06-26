@@ -602,17 +602,11 @@ export const enMessages = {
   "team.errors.updateRole": "Unable to update role.",
   "team.errors.removeMember": "Unable to remove team member.",
   "team.errors.cancelInvite": "Unable to cancel invitation.",
-  "team.invite.description": "Administrators can invite teammates ({seats} seats used).",
   "team.invite.email": "Email address",
   "team.invite.role": "Role",
   "team.invite.emailPlaceholder": "teammate@farm.com",
   "team.invite.atCapacity": "User limit reached. Upgrade your plan to invite more members.",
-  "team.invite.shareLink": "Share this invite link",
-  "team.invite.copyLink": "Copy link",
-  "team.invite.copySuccess": "Invite link copied to clipboard.",
-  "team.invite.linkHint": "Invitee must sign up with the same email. Link valid for 7 days.",
 
-  "auth.signup.inviteAlert": "Team invitation — join {org} as {role}.",
   "auth.signup.errorTitle": "Could not create account",
   "auth.signup.errorGeneric": "Unable to create account.",
   "auth.signup.passwordPlaceholder": "Create a strong password",
@@ -743,14 +737,10 @@ export const enMessages = {
 
   "team.workspace": "Workspace",
   "team.roleForAria": "Role for {name}",
-  "team.invite.created": "Invitation email sent.",
   "team.invite.sent": "Invitation email sent to {email}.",
   "team.invite.sendFailed": "Unable to send invitation.",
-  "team.invite.copyManual": "Copy the link manually from the field below.",
   "team.invite.descriptionEmail":
     "Administrators can invite people by email. An invitation email is sent automatically ({used} of {max} seats used).",
-  "team.invite.linkHintFull":
-    "The invitee must sign up with the same email address using this link (valid 7 days).",
 
   "livestock.detail.errors.addRecord": "Unable to add record.",
   "livestock.detail.recordTitlePlaceholder": "Annual vaccination",

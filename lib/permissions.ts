@@ -201,12 +201,3 @@ export function getDefaultRouteForRole(role: string | undefined | null) {
   }
   return "/login";
 }
-
-export const ROLE_SUMMARIES: Record<RoleKey, string> = {
-  SUPER_ADMIN:
-    "Platform operator — monitor all tenants, provide technical support, and manage the entire application.",
-  ADMIN: "Full access — register crops and equipment, manage team, billing, and analytics.",
-  FARM_MANAGER: "Manage farms, livestock, inventory, and tasks; view crops and equipment.",
-  STAFF: "View operations and update assigned tasks.",
-  VIEWER: "Read-only access to dashboards and operational data.",
-};

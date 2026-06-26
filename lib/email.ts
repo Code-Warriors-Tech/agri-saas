@@ -79,7 +79,7 @@ async function sendViaResend({ to, subject, html, text }: SendEmailInput) {
   return true;
 }
 
-export function isEmailConfigured() {
+function isEmailConfigured() {
   return Boolean(getSmtpConfig() || process.env.RESEND_API_KEY?.trim());
 }
 
