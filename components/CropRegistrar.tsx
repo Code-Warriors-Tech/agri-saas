@@ -364,7 +364,7 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
         rows={crops}
         rowKey={(crop) => crop.id}
         emptyMessage={
-          canRegister ? t("crops.empty.register") : t("crops.empty.viewOnlyAdmin")
+          canRegister ? t("crops.empty.register") : t("crops.empty.viewOnly")
         }
         columns={[
           {

@@ -75,11 +75,13 @@ export function EquipmentRegistrar({ onRegistered }: EquipmentRegistrarProps) {
   useEffect(() => {
     Promise.all([
       loadEquipment(),
-      fetch("/api/farms")
-        .then((res) => res.json())
-        .then((data: { farms?: FarmListItem[] }) => setFarms(data.farms ?? [])),
+      canRegister
+        ? fetch("/api/farms")
+            .then((res) => res.json())
+            .then((data: { farms?: FarmListItem[] }) => setFarms(data.farms ?? []))
+        : Promise.resolve(),
     ]).finally(() => setLoading(false));
-  }, [loadEquipment]);
+  }, [loadEquipment, canRegister]);
 
   useEffect(() => {
     if (farms[0]?.id && !form.farmId) {
@@ -230,7 +232,7 @@ export function EquipmentRegistrar({ onRegistered }: EquipmentRegistrarProps) {
         rows={equipment}
         rowKey={(item) => item.id}
         emptyMessage={
-          canRegister ? t("equipment.empty.register") : t("equipment.empty.viewOnlyAdmin")
+          canRegister ? t("equipment.empty.register") : t("equipment.empty.viewOnly")
         }
         columns={[
           { key: "name", label: t("equipment.table.equipment") },

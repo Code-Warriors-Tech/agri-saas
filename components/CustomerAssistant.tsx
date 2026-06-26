@@ -3,7 +3,9 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { FiMessageCircle, FiX } from "react-icons/fi";
 import { Button } from "./Button";
+import { useAuth } from "./AuthProvider";
 import { useLanguage } from "./LanguageSelector";
+import { canAccess } from "../lib/permissions";
 
 type ChatMessage = {
   role: "assistant" | "user";
@@ -11,7 +13,9 @@ type ChatMessage = {
 };
 
 export function CustomerAssistant() {
+  const { user } = useAuth();
   const { t, locale } = useLanguage();
+  const canUseAssistant = canAccess(user?.role, "canUseChatAssistant");
   const [isOpen, setIsOpen] = useState(false);
   const starterMessages = useMemo<ChatMessage[]>(
     () => [{ role: "assistant", content: t("assistant.greeting") }],
@@ -77,6 +81,10 @@ export function CustomerAssistant() {
   function openAssistant() {
     setIsOpen(true);
     window.setTimeout(() => inputRef.current?.focus(), 0);
+  }
+
+  if (!canUseAssistant) {
+    return null;
   }
 
   return (

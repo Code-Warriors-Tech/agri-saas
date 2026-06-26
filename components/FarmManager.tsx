@@ -5,7 +5,6 @@ import type { FarmListItem } from "../lib/types";
 import { usePermissions } from "../hooks/usePermissions";
 import { Button } from "./Button";
 import { FarmList } from "./FarmList";
-import { ReadOnlyBanner } from "./ReadOnlyBanner";
 import { useLanguage } from "./LanguageSelector";
 
 type FarmForm = {
@@ -79,8 +78,6 @@ export function FarmManager() {
 
   return (
     <>
-      <ReadOnlyBanner />
-
       {canManage ? (
         <div className="section-toolbar">
           <Button variant="primary" type="button" onClick={() => setIsOpen((open) => !open)}>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { LivestockManager } from "../../../components/LivestockManager";
+import { ReadOnlyBanner } from "../../../components/ReadOnlyBanner";
 import { useLanguage } from "../../../components/LanguageSelector";
 import type { CropListItem, FarmListItem } from "../../../lib/types";
 
@@ -49,6 +50,8 @@ export default function FarmDetailsPage() {
 
   return (
     <div>
+      <ReadOnlyBanner />
+
       <section className="section farm-detail-hero">
         <div>
           <Link className="back-link" href="/farms">

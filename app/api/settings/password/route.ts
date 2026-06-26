@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { requireAuth } from "../../../../lib/api-auth";
 import { prisma } from "../../../../lib/prisma";
+import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { validatePassword } from "../../../../lib/security";
 
 export async function POST(request: Request) {
@@ -9,6 +10,16 @@ export async function POST(request: Request) {
     const auth = await requireAuth();
     if (auth.error) {
       return auth.error;
+    }
+
+    const rateLimited = enforceRateLimit(
+      request,
+      `settings-password:${auth.user!.id}`,
+      5,
+      60 * 60 * 1000,
+    );
+    if (rateLimited) {
+      return rateLimited;
     }
 
     const body = (await request.json()) as {
@@ -46,6 +57,13 @@ export async function POST(request: Request) {
     const matches = await bcrypt.compare(currentPassword, user.password);
     if (!matches) {
       return NextResponse.json({ error: "Current password is incorrect." }, { status: 400 });
+    }
+
+    if (await bcrypt.compare(newPassword, user.password)) {
+      return NextResponse.json(
+        { error: "Choose a password that is different from your current password." },
+        { status: 400 },
+      );
     }
 
     const hashedPassword = await bcrypt.hash(newPassword, 12);

@@ -3,6 +3,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { FiPlus } from "react-icons/fi";
 import { usePermissions } from "../hooks/usePermissions";
+import { canRecordInventory } from "../lib/permissions";
 import type { FarmListItem } from "../lib/types";
 import { Button } from "./Button";
 import { DataList } from "./DataList";
@@ -54,9 +55,9 @@ function formatInventoryType(type: string) {
 }
 
 export function InventoryManager() {
-  const { can } = usePermissions();
+  const { role } = usePermissions();
   const { t } = useLanguage();
-  const canManage = can("canManageInventory");
+  const canRecord = canRecordInventory(role);
   const [inventory, setInventory] = useState<InventoryRow[]>([]);
   const [farms, setFarms] = useState<FarmListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -74,13 +75,13 @@ export function InventoryManager() {
   useEffect(() => {
     Promise.all([
       loadInventory(),
-      canManage
+      canRecord
         ? fetch("/api/farms")
             .then((res) => res.json())
             .then((data: { farms?: FarmListItem[] }) => setFarms(data.farms ?? []))
         : Promise.resolve(),
     ]).finally(() => setLoading(false));
-  }, [loadInventory, canManage]);
+  }, [loadInventory, canRecord]);
 
   useEffect(() => {
     if (farms[0]?.id && !form.farmId) {
@@ -138,7 +139,7 @@ export function InventoryManager() {
     <>
       <ReadOnlyBanner />
 
-      {canManage ? (
+      {canRecord ? (
         farms.length === 0 ? (
           <p className="form-hint">{t("inventory.noFarmsHint")}</p>
         ) : (
@@ -151,7 +152,7 @@ export function InventoryManager() {
         )
       ) : null}
 
-      {isOpen && canManage && farms.length > 0 ? (
+      {isOpen && canRecord && farms.length > 0 ? (
         <form className="farm-form" onSubmit={handleSubmit}>
           <div className="form-grid">
             <label>
@@ -237,7 +238,7 @@ export function InventoryManager() {
       <DataList
         rows={inventory}
         rowKey={(item) => item.name}
-        emptyMessage={canManage ? t("inventory.empty.manage") : t("inventory.empty.viewOnly")}
+        emptyMessage={canRecord ? t("inventory.empty.manage") : t("inventory.empty.viewOnly")}
         columns={[
           { key: "name", label: t("inventory.table.item") },
           { key: "type", label: t("inventory.table.type"), hideOnMobile: true },

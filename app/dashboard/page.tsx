@@ -128,6 +128,8 @@ export default function DashboardPage() {
   const showAnalytics = canAccessAnalytics(role, plan);
   const showRevenue = showAnalytics;
   const canManageFarms = canAccess(role, "canManageFarms");
+  const canViewFarms = canAccess(role, "canViewFarms");
+  const canViewCrops = canAccess(role, "canViewCrops");
 
   useEffect(() => {
     if (user?.role === "SUPER_ADMIN") {
@@ -194,7 +196,7 @@ export default function DashboardPage() {
                 <FiActivity /> {t("dashboard.quickActions.livestock")}
               </Link>
             ) : null}
-            {canAccess(role, "canManageTasks") ? (
+            {canAccess(role, "canViewTasks") ? (
               <Link href="/tasks" className="quick-action-btn">
                 <FiClock /> {t("dashboard.quickActions.tasks")}
               </Link>
@@ -226,31 +228,35 @@ export default function DashboardPage() {
       />
 
       <section className="stats-section">
-        <div className="stat-card">
-          <div className="stat-icon farms">
-            <FiMapPin />
+        {canViewFarms ? (
+          <div className="stat-card">
+            <div className="stat-icon farms">
+              <FiMapPin />
+            </div>
+            <div className="stat-content">
+              <span className="stat-value">{data.stats.totalFarms}</span>
+              <span className="stat-label">{t("dashboard.stats.activeFarms")}</span>
+            </div>
+            <Link href="/farms" className="stat-link">
+              <FiArrowRight />
+            </Link>
           </div>
-          <div className="stat-content">
-            <span className="stat-value">{data.stats.totalFarms}</span>
-            <span className="stat-label">{t("dashboard.stats.activeFarms")}</span>
-          </div>
-          <Link href="/farms" className="stat-link">
-            <FiArrowRight />
-          </Link>
-        </div>
+        ) : null}
 
-        <div className="stat-card">
-          <div className="stat-icon fields">
-            <FiGrid />
+        {canViewFarms ? (
+          <div className="stat-card">
+            <div className="stat-icon fields">
+              <FiGrid />
+            </div>
+            <div className="stat-content">
+              <span className="stat-value">{data.stats.plantedFields}</span>
+              <span className="stat-label">{t("dashboard.stats.fields")}</span>
+            </div>
+            <Link href="/farms" className="stat-link">
+              <FiArrowRight />
+            </Link>
           </div>
-          <div className="stat-content">
-            <span className="stat-value">{data.stats.plantedFields}</span>
-            <span className="stat-label">{t("dashboard.stats.fields")}</span>
-          </div>
-          <Link href="/farms" className="stat-link">
-            <FiArrowRight />
-          </Link>
-        </div>
+        ) : null}
 
         {canAccess(role, "canViewLivestock") ? (
           <div className="stat-card">
@@ -396,7 +402,7 @@ export default function DashboardPage() {
           )}
         </section>
 
-        {showProOverview ? (
+        {showProOverview && canViewCrops ? (
           <section className="widget crop-status-widget">
             <div className="widget-header">
               <h3>{t("dashboard.widgets.cropStatus")}</h3>

@@ -12,7 +12,9 @@ import {
   FiX,
 } from "react-icons/fi";
 import { Button } from "./Button";
+import { useAuth } from "./AuthProvider";
 import { useLanguage } from "./LanguageSelector";
+import { canAccess } from "../lib/permissions";
 
 type OnboardingStats = {
   totalFarms: number;
@@ -49,7 +51,9 @@ function isSnoozed() {
 }
 
 export function OnboardingChecklist({ stats }: OnboardingChecklistProps) {
+  const { user } = useAuth();
   const { t } = useLanguage();
+  const showOnboarding = canAccess(user?.role, "canViewOnboarding");
   const [open, setOpen] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -151,6 +155,10 @@ export function OnboardingChecklist({ stats }: OnboardingChecklistProps) {
     localStorage.removeItem(SNOOZE_KEY);
     setSnoozed(false);
     setOpen(true);
+  }
+
+  if (!showOnboarding) {
+    return null;
   }
 
   if (!mounted) {

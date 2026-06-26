@@ -1,5 +1,5 @@
 import { NotificationType, Prisma } from "@prisma/client";
-import { createInAppNotification } from "./create-notification";
+import { deliverNotification } from "./deliver-notification";
 
 export async function logSuperAdminAction(input: {
   superAdminId: string;
@@ -7,7 +7,7 @@ export async function logSuperAdminAction(input: {
   message: string;
   metadata?: Prisma.InputJsonValue;
 }) {
-  await createInAppNotification({
+  await deliverNotification({
     userId: input.superAdminId,
     title: input.title,
     message: input.message,

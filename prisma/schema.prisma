@@ -48,6 +48,8 @@ model User {
   password        String?
   name            String
   image           String?
+  phone           String?
+  notificationPreferences Json?
   role            UserRole  @default(VIEWER)
   emailVerified   DateTime?
   organizationId  String?

@@ -623,6 +623,12 @@ select {
   margin-top: 16px;
 }
 
+.table-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .role-cards {
   display: grid;
   gap: 12px;
@@ -785,20 +791,23 @@ select {
   line-height: 1.5;
 }
 
-.super-admin-password-form {
+.super-admin-password-form,
+.change-password-form {
   display: grid;
   gap: 14px;
   max-width: 420px;
 }
 
-.super-admin-password-form label {
+.super-admin-password-form label,
+.change-password-form label {
   display: grid;
   gap: 6px;
   font-weight: 600;
   font-size: 0.9rem;
 }
 
-.super-admin-password-form input {
+.super-admin-password-form input,
+.change-password-form input {
   min-height: 44px;
   padding: 10px 12px;
   border: 1px solid var(--rp-border);
@@ -2773,6 +2782,24 @@ button.primary:hover {
   border-color: #16a34a;
   outline: none;
   box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16);
+}
+
+.notification-phone-field {
+  display: grid;
+  gap: 6px;
+  color: #374151;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.notification-phone-field input {
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #111827;
+  font-weight: 400;
 }
 
 .analytics-grid {

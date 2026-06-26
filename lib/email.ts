@@ -1,5 +1,7 @@
 import nodemailer from "nodemailer";
 import type SMTPTransport from "nodemailer/lib/smtp-transport";
+import { getBrevoApiKey } from "./brevo";
+import { normalizeActionUrl } from "./security";
 
 type SendEmailInput = {
   to: string;
@@ -29,20 +31,6 @@ export function parseEmailFrom(from: string): EmailSender {
   }
 
   return { name: "AgriSaaS", email: trimmed };
-}
-
-function getBrevoApiKey() {
-  const explicit = process.env.BREVO_API_KEY?.trim();
-  if (explicit) {
-    return explicit;
-  }
-
-  const smtpPass = process.env.SMTP_PASS?.trim();
-  if (smtpPass?.startsWith("xkeysib-")) {
-    return smtpPass;
-  }
-
-  return null;
 }
 
 function getSmtpConfig() {
@@ -223,7 +211,7 @@ export async function sendRequiredEmail(input: SendEmailInput) {
 }
 
 export function buildAppUrl(path: string, request?: Request) {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const normalizedPath = normalizeActionUrl(path, "/");
 
   if (request) {
     const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");

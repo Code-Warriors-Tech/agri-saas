@@ -78,9 +78,11 @@ export function mapTaskRow(
     id: task.id,
     title: task.title,
     owner: task.assignedTo?.name ?? "Unassigned",
+    assignedToId: task.assignedToId,
     due: formatDate(task.dueDate),
     priority: task.priority.charAt(0) + task.priority.slice(1).toLowerCase(),
     status: task.status.replace(/_/g, " "),
+    statusCode: task.status,
   };
 }
 

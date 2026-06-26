@@ -1,6 +1,7 @@
 "use client";
 
 import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { usePermissions } from "../hooks/usePermissions";
 import { Button } from "./Button";
 import { useLanguage } from "./LanguageSelector";
 
@@ -29,8 +30,12 @@ const deliveryModeKeys: Record<(typeof deliveryOptions)[number], string> = {
 
 export function NotificationSettings({ onSaved }: { onSaved?: () => void }) {
   const { t } = useLanguage();
+  const { can } = usePermissions();
+  const canManage = can("canManageNotificationPreferences");
   const [preferences, setPreferences] = useState(defaultPreferences);
   const [draft, setDraft] = useState(defaultPreferences);
+  const [phone, setPhone] = useState("");
+  const [draftPhone, setDraftPhone] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [message, setMessage] = useState("");
@@ -39,10 +44,14 @@ export function NotificationSettings({ onSaved }: { onSaved?: () => void }) {
   useEffect(() => {
     fetch("/api/notifications/preferences")
       .then((res) => res.json())
-      .then((data: { preferences?: NotificationPreferences }) => {
+      .then((data: { preferences?: NotificationPreferences; phone?: string }) => {
         if (data.preferences) {
           setPreferences(data.preferences);
           setDraft(data.preferences);
+        }
+        if (typeof data.phone === "string") {
+          setPhone(data.phone);
+          setDraftPhone(data.phone);
         }
       })
       .catch(() => undefined);
@@ -52,6 +61,8 @@ export function NotificationSettings({ onSaved }: { onSaved?: () => void }) {
     () => preferences.deliveryModes.map((mode) => t(deliveryModeKeys[mode as keyof typeof deliveryModeKeys] ?? mode)).join(", "),
     [preferences.deliveryModes, t],
   );
+
+  const needsPhone = draft.deliveryModes.includes("SMS") || draft.deliveryModes.includes("WhatsApp");
 
   function toggleDeliveryMode(mode: string) {
     setDraft((current) => ({
@@ -69,27 +80,31 @@ export function NotificationSettings({ onSaved }: { onSaved?: () => void }) {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch("/api/notifications", {
+      const response = await fetch("/api/notifications/preferences", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(draft),
+        body: JSON.stringify({ ...draft, phone: draftPhone }),
       });
       const data = (await response.json()) as {
         success?: boolean;
         message?: string;
         error?: string;
-        notification?: unknown;
+        preferences?: NotificationPreferences;
+        phone?: string;
       };
 
-      if (!response.ok) {
+      if (!response.ok || !data.success) {
         throw new Error(data.error ?? t("notifications.errors.updateFailed"));
       }
 
-      if (!data.success && !data.notification) {
-        throw new Error(data.error ?? t("notifications.errors.updateFailed"));
+      if (data.preferences) {
+        setPreferences(data.preferences);
+        setDraft(data.preferences);
       }
-
-      setPreferences(draft);
+      if (typeof data.phone === "string") {
+        setPhone(data.phone);
+        setDraftPhone(data.phone);
+      }
       setMessage(data.message ?? t("notifications.success"));
       setIsOpen(false);
       onSaved?.();
@@ -102,6 +117,7 @@ export function NotificationSettings({ onSaved }: { onSaved?: () => void }) {
 
   function cancelEdit() {
     setDraft(preferences);
+    setDraftPhone(phone);
     setError("");
     setIsOpen(false);
   }
@@ -115,12 +131,17 @@ export function NotificationSettings({ onSaved }: { onSaved?: () => void }) {
           <strong>{t("notifications.title")}</strong>
           <p>{t("notifications.summary", { count: enabledCount, channels: deliverySummary })}</p>
         </div>
-        <Button variant="primary" type="button" onClick={() => setIsOpen((open) => !open)}>
+        <Button
+          variant="primary"
+          type="button"
+          onClick={() => setIsOpen((open) => !open)}
+          disabled={!canManage}
+        >
           {t("notifications.edit")}
         </Button>
       </div>
 
-      {isOpen ? (
+      {isOpen && canManage ? (
         <form className="notification-form" onSubmit={handleSubmit}>
           <div className="toggle-list">
             <label className="toggle-row">
@@ -171,6 +192,20 @@ export function NotificationSettings({ onSaved }: { onSaved?: () => void }) {
               ))}
             </div>
           </fieldset>
+
+          {needsPhone ? (
+            <label className="notification-phone-field">
+              {t("notifications.phoneLabel")}
+              <input
+                type="tel"
+                value={draftPhone}
+                onChange={(event) => setDraftPhone(event.target.value)}
+                placeholder={t("notifications.phonePlaceholder")}
+                required
+              />
+              <span className="form-hint">{t("notifications.phoneHint")}</span>
+            </label>
+          ) : null}
 
           {error ? <p className="form-error">{error}</p> : null}
 

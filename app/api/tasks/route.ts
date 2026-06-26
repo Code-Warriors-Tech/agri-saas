@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { NotificationType, TaskPriority, TaskStatus } from "@prisma/client";
 import { requireAuth, requirePermission } from "../../../lib/api-auth";
-import { createInAppNotification } from "../../../lib/create-notification";
+import { deliverNotification } from "../../../lib/deliver-notification";
 import { mapTaskRow } from "../../../lib/mappers";
 import { prisma } from "../../../lib/prisma";
 import { farmIdsForUser } from "../../../lib/scope";
@@ -34,7 +34,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const auth = await requirePermission("canManageTasks");
+  const auth = await requirePermission("canCreateTasks");
   if (auth.error) {
     return auth.error;
   }
@@ -83,7 +83,7 @@ export async function POST(request: Request) {
         ? task.dueDate.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
         : "No due date";
 
-      await createInAppNotification({
+      await deliverNotification({
         userId: task.assignedToId,
         title: "New task assigned",
         message: `${title} — due ${dueLabel}.`,

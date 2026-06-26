@@ -23,6 +23,39 @@ export function getClientIp(request: Request) {
   return request.headers.get("x-real-ip") ?? "unknown";
 }
 
+/** Restrict in-app/email links to same-origin relative paths. */
+export function normalizeActionUrl(path: string | undefined | null, fallback = "/notifications") {
+  if (!path?.trim()) {
+    return fallback;
+  }
+
+  const trimmed = path.trim();
+  if (
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.includes("://") ||
+    trimmed.includes("\\")
+  ) {
+    return fallback;
+  }
+
+  return trimmed;
+}
+
+/** Cap untrusted user text before LLM or notification delivery. */
+export function clampText(value: string, maxLength: number) {
+  return value.length <= maxLength ? value : value.slice(0, maxLength);
+}
+
+export function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /** Paid plans require payment integration; only exposed for server-side webhook use later. */
 export const SELF_SERVICE_PLANS = ["free"] as const;
 

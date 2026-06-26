@@ -44,6 +44,7 @@ export const enMessages = {
   "common.save": "Save",
   "common.saving": "Saving…",
   "common.edit": "Edit",
+  "common.view": "View",
   "common.remove": "Remove",
   "common.removing": "Removing…",
   "common.optional": "Optional",
@@ -76,9 +77,9 @@ export const enMessages = {
   "roles.SUPER_ADMIN":
     "Platform operator — monitor all tenants, provide technical support, and manage the entire application.",
   "roles.ADMIN": "Full access — register crops and equipment, manage team, billing, and analytics.",
-  "roles.FARM_MANAGER": "Manage farms, livestock, inventory, and tasks; view crops and equipment.",
-  "roles.STAFF": "View operations and update assigned tasks.",
-  "roles.VIEWER": "Read-only access to dashboards and operational data.",
+  "roles.FARM_MANAGER": "Manage farms, crops, livestock, inventory, equipment, and tasks.",
+  "roles.STAFF": "Record inventory and equipment, complete assigned tasks, manage your password, and view dashboard updates.",
+  "roles.VIEWER": "Read-only access to operational data; manage your password and notification preferences in Settings.",
 
   // Auth hero
   "auth.hero.tagline": "Farm operations platform for teams of every size",
@@ -168,11 +169,12 @@ export const enMessages = {
   "farms.title": "Farm management",
   "farms.description":
     "Create farm profiles, manage plots and fields, assign crops, and track soil and irrigation data.",
+  "farms.descriptionViewOnly": "View farm profiles, fields, crops, and livestock across your organization.",
   "crops.title": "Crop lifecycle tracking",
   "crops.description":
     "Register crops on farms, then track planting, growth stages, and harvest records.",
   "crops.descriptionViewOnly":
-    "View crop records across your farms. New crops must be registered by an administrator.",
+    "View crop records across your farms. Contact a farm manager or administrator to register new crops.",
   "livestock.title": "Livestock management",
   "livestock.description":
     "Track herds and animals across farms — species, head count, health status, pens, and care records.",
@@ -183,15 +185,27 @@ export const enMessages = {
   "equipment.title": "Equipment tracking",
   "equipment.description": "Register and monitor tractors, irrigation kits, and harvest machinery per farm.",
   "equipment.descriptionViewOnly":
-    "View equipment across your farms. New machinery must be registered by an administrator.",
+    "View equipment across your farms. Contact a farm manager or administrator to register machinery.",
   "team.title": "Team & workforce",
   "team.description":
     "Invite workers, assign roles, and control who can manage farms, tasks, inventory, and analytics.",
   "settings.title": "Account settings",
   "settings.description": "Manage preferences for your {role} workspace.",
+  "settings.descriptionViewer": "View-only elsewhere in the app. You can update your password and notification preferences here.",
   "settings.subscriptionTitle": "Subscription",
-  "settings.subscriptionAdminOnly": "Subscription management is limited to administrators.",
   "settings.notificationsTitle": "Notifications",
+  "settings.passwordTitle": "Change password",
+  "settings.password.hint": "Update the password used to sign in to your account.",
+  "settings.password.current": "Current password",
+  "settings.password.new": "New password",
+  "settings.password.confirm": "Confirm new password",
+  "settings.password.submit": "Update password",
+  "settings.password.updating": "Updating…",
+  "settings.password.success": "Password updated successfully.",
+  "settings.password.failed": "Unable to update password.",
+  "settings.password.mismatch": "New passwords do not match.",
+  "settings.password.forgotPrefix": "Forgot your password?",
+  "settings.password.forgotLink": "Send a reset link",
 
   "settings.superAdmin.title": "Platform operator settings",
   "settings.superAdmin.description":
@@ -336,6 +350,9 @@ export const enMessages = {
   "tasks.table.status": "Status",
   "tasks.table.actions": "Actions",
   "tasks.confirmRemove": 'Remove "{title}"? This cannot be undone.',
+  "tasks.markDone": "Mark as done",
+  "tasks.markDoneSubmitting": "Saving…",
+  "tasks.errors.completeFailed": "Unable to mark task as done.",
   "tasks.errors.deleteFailed": "Unable to delete task.",
 
   // Inventory & equipment
@@ -499,7 +516,6 @@ export const enMessages = {
   "farms.detail.livestockTitle": "Livestock",
   "farms.detail.livestockDesc": "Herds and animals on this farm.",
 
-  "crops.viewOnlyAlert": "View-only access. Only administrators can register new crops.",
   "crops.form.title": "Register new crop",
   "crops.form.description": "Define the crop type and link it to one or more farms.",
   "crops.form.name": "Crop name",
@@ -515,7 +531,7 @@ export const enMessages = {
   "crops.errors.registerFailed": "Could not register crop.",
   "crops.success.registered": "Crop registered successfully.",
   "crops.empty.register": "No crops yet. Register a crop and link it to a farm.",
-  "crops.empty.viewOnly": "No crops registered yet. Contact an administrator to add crops.",
+  "crops.empty.viewOnly": "No crops registered yet. Contact a farm manager or administrator to add crops.",
   "crops.table.crop": "Crop",
   "crops.table.farm": "Farm",
   "crops.table.variety": "Variety",
@@ -564,10 +580,9 @@ export const enMessages = {
 
   "equipment.loading": "Loading equipment…",
   "equipment.closeForm": "Close form",
-  "equipment.viewOnlyHint": "View-only access. Only administrators can register new equipment.",
   "equipment.success.registered": "Equipment registered successfully.",
   "equipment.empty.register": "No equipment yet. Register machinery tied to a farm.",
-  "equipment.empty.viewOnly": "No equipment registered yet.",
+  "equipment.empty.viewOnly": "No equipment registered yet. Contact a farm manager or administrator to add machinery.",
   "equipment.form.name": "Equipment name",
   "equipment.form.type": "Type",
   "equipment.form.farm": "Farm",
@@ -658,6 +673,9 @@ export const enMessages = {
   "notifications.channels.sms": "SMS",
   "notifications.channels.whatsapp": "WhatsApp",
   "notifications.channels.inApp": "In-app",
+  "notifications.phoneLabel": "Mobile number",
+  "notifications.phonePlaceholder": "+2348012345678",
+  "notifications.phoneHint": "Required for SMS and WhatsApp. Include your country code.",
   "notifications.success": "Notification preferences updated.",
 
   "subscription.freeOnlyHint": "Only the Free plan can be selected here. Contact support for Pro or Enterprise.",
@@ -687,7 +705,7 @@ export const enMessages = {
 
   "crops.viewOnlyAlertTitle": "View-only access",
   "crops.viewOnlyAlertBody":
-    "Only administrators can register new crops. You can view and update existing records if your role allows it.",
+    "You can view crop records here. Farm managers and administrators can register new crops.",
   "crops.errors.registerFailedTitle": "Could not register crop",
   "crops.registering": "Registering…",
   "crops.form.detailsSection": "Crop details",
@@ -709,7 +727,6 @@ export const enMessages = {
   "crops.category.oilseed": "Oilseed",
   "crops.category.forage": "Forage",
   "crops.category.other": "Other",
-  "crops.empty.viewOnlyAdmin": "No crops registered yet. Ask an administrator to add crops.",
   "crops.detail.errors.updateDetails": "Unable to update crop details.",
   "crops.detail.errors.updateTracking": "Unable to update crop tracking.",
   "crops.detail.errors.save": "Unable to save changes.",
@@ -722,9 +739,8 @@ export const enMessages = {
   "crops.detail.incompleteHintEdit":
     "Some tracking fields are empty. Click Edit tracking to complete the crop cycle.",
 
-  "equipment.empty.viewOnlyAdmin": "No equipment registered yet. Ask an administrator to add equipment.",
   "equipment.viewOnlyExtended":
-    "Only administrators can register new equipment. You can view machinery records across your farms.",
+    "You can view equipment records here. Farm managers and administrators can register new machinery.",
   "equipment.form.namePlaceholder": "e.g. Tractor A",
   "equipment.form.typePlaceholder": "tractor, harvester, irrigator",
   "equipment.table.equipment": "Equipment",

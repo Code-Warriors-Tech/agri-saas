@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { InventoryType, NotificationType } from "@prisma/client";
-import { requireAuth, requirePermission } from "../../../lib/api-auth";
-import { createInAppNotification } from "../../../lib/create-notification";
+import { requireAuth } from "../../../lib/api-auth";
+import { deliverNotification } from "../../../lib/deliver-notification";
 import { mapInventoryRow } from "../../../lib/mappers";
+import { canRecordInventory } from "../../../lib/permissions";
 import { syncOperationalInventory } from "../../../lib/inventory-sync";
 import { prisma } from "../../../lib/prisma";
 import { farmIdsForUser, farmWhereForUser } from "../../../lib/scope";
@@ -34,9 +35,16 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const auth = await requirePermission("canManageInventory");
+    const auth = await requireAuth();
     if (auth.error) {
       return auth.error;
+    }
+
+    if (!canRecordInventory(auth.user!.role)) {
+      return NextResponse.json(
+        { error: "You do not have permission to record inventory." },
+        { status: 403 },
+      );
     }
 
     const body = (await request.json()) as {
@@ -94,7 +102,7 @@ export async function POST(request: Request) {
     });
 
     if (minQuantity != null && quantity <= minQuantity) {
-      await createInAppNotification({
+      await deliverNotification({
         userId: auth.user!.id,
         title: "Low inventory alert",
         message: `${name} is at or below the minimum threshold (${quantity} ${unit}).`,

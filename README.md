@@ -128,8 +128,8 @@ agri-saas/
 - `POST /api/subscribe` - Update subscription plan
 
 ### Notifications
-- `GET /api/notifications?userId=...&unreadOnly=true` - List notifications
-- `POST /api/notifications` - Create notification
+- `GET /api/notifications?unreadOnly=true` - List notifications
+- `GET/POST /api/notifications/preferences` - Notification channel preferences
 
 ## Database Commands
 

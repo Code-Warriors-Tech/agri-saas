@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { ChangePasswordForm } from "../../components/ChangePasswordForm";
 import { InviteTeamMember } from "../../components/InviteTeamMember";
 import { PendingTeamInvitations } from "../../components/PendingTeamInvitations";
 import { NotificationSettings } from "../../components/NotificationSettings";
 import { PageHeader } from "../../components/PageHeader";
-import { ReadOnlyBanner } from "../../components/ReadOnlyBanner";
 import { RoleGate } from "../../components/RoleGate";
 import { SubscriptionManager } from "../../components/SubscriptionManager";
 import { SuperAdminSettings } from "../../components/SuperAdminSettings";
@@ -15,7 +15,7 @@ import { getRoleLabel } from "../../lib/i18n";
 import { isSuperAdmin } from "../../lib/super-admin";
 
 export default function SettingsPage() {
-  const { role } = usePermissions();
+  const { role, isReadOnly } = usePermissions();
   const { t, locale } = useLanguage();
   const roleLabel = getRoleLabel(locale, role);
   const [inviteRefreshKey, setInviteRefreshKey] = useState(0);
@@ -37,10 +37,12 @@ export default function SettingsPage() {
     <div className="page">
       <PageHeader
         title={t("settings.title")}
-        description={t("settings.description", { role: roleLabel })}
+        description={
+          isReadOnly
+            ? t("settings.descriptionViewer")
+            : t("settings.description", { role: roleLabel })
+        }
       />
-
-      <ReadOnlyBanner />
 
       <RoleGate permission="canManageUsers">
         <section className="section">
@@ -49,25 +51,26 @@ export default function SettingsPage() {
         </section>
       </RoleGate>
 
-      <RoleGate
-        permission="canManageSubscription"
-        fallback={
-          <section className="section">
-            <h2>{t("settings.subscriptionTitle")}</h2>
-            <p className="empty-state">{t("settings.subscriptionAdminOnly")}</p>
-          </section>
-        }
-      >
+      <RoleGate permission="canManageSubscription">
         <section className="section">
           <h2>{t("settings.subscriptionTitle")}</h2>
           <SubscriptionManager />
         </section>
       </RoleGate>
 
-      <section className="section">
-        <h2>{t("settings.notificationsTitle")}</h2>
-        <NotificationSettings />
-      </section>
+      <RoleGate permission="canChangePassword">
+        <section className="section">
+          <h2>{t("settings.passwordTitle")}</h2>
+          <ChangePasswordForm />
+        </section>
+      </RoleGate>
+
+      <RoleGate permission="canManageNotificationPreferences">
+        <section className="section">
+          <h2>{t("settings.notificationsTitle")}</h2>
+          <NotificationSettings />
+        </section>
+      </RoleGate>
     </div>
   );
 }

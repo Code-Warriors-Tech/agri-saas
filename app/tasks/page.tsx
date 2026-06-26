@@ -5,6 +5,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { DataList } from "../../components/DataList";
 import { Button } from "../../components/Button";
 import { ReadOnlyBanner } from "../../components/ReadOnlyBanner";
+import { useAuth } from "../../components/AuthProvider";
 import { useLanguage } from "../../components/LanguageSelector";
 import { usePermissions } from "../../hooks/usePermissions";
 
@@ -12,21 +13,27 @@ type TaskRow = {
   id: string;
   title: string;
   owner: string;
+  assignedToId: string | null;
   due: string;
   priority: string;
   status: string;
+  statusCode: string;
 };
 
+const OPEN_TASK_STATUSES = new Set(["PENDING", "ASSIGNED", "IN_PROGRESS"]);
+
 export default function TasksPage() {
+  const { user } = useAuth();
   const { can, isReadOnly } = usePermissions();
   const { t } = useLanguage();
-  const canCreate = can("canManageTasks") && !isReadOnly;
+  const canCreate = can("canCreateTasks") && !isReadOnly;
   const canDelete = can("canDeleteTasks");
   const [tasks, setTasks] = useState<TaskRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [showForm, setShowForm] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [completingId, setCompletingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [form, setForm] = useState({
     title: "",
@@ -94,6 +101,42 @@ export default function TasksPage() {
       setDeletingId(null);
     }
   }
+
+  function canMarkDone(task: TaskRow) {
+    if (!OPEN_TASK_STATUSES.has(task.statusCode)) {
+      return false;
+    }
+    if (can("canManageTasks")) {
+      return true;
+    }
+    return can("canCompleteAssignedTasks") && task.assignedToId === user?.id;
+  }
+
+  async function handleMarkDone(task: TaskRow) {
+    setError("");
+    setCompletingId(task.id);
+
+    try {
+      const response = await fetch(`/api/tasks/${task.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "COMPLETED" }),
+      });
+      const data = (await response.json()) as { error?: string; message?: string };
+
+      if (!response.ok) {
+        throw new Error(data.error ?? t("tasks.errors.completeFailed"));
+      }
+
+      await loadTasks();
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : t("tasks.errors.completeFailed"));
+    } finally {
+      setCompletingId(null);
+    }
+  }
+
+  const showActions = canDelete || tasks.some(canMarkDone);
 
   return (
     <div className="page">
@@ -183,21 +226,37 @@ export default function TasksPage() {
               { key: "due", label: t("tasks.table.due") },
               { key: "priority", label: t("tasks.table.priority"), hideOnMobile: true },
               { key: "status", label: t("tasks.table.status") },
-              ...(canDelete
+              ...(showActions
                 ? [
                     {
                       key: "actions",
                       label: t("tasks.table.actions"),
                       hideOnMobile: true,
                       render: (task: TaskRow) => (
-                        <Button
-                          variant="table"
-                          type="button"
-                          disabled={deletingId === task.id}
-                          onClick={() => handleRemoveTask(task)}
-                        >
-                          {deletingId === task.id ? t("common.removing") : t("common.remove")}
-                        </Button>
+                        <div className="table-actions">
+                          {canMarkDone(task) ? (
+                            <Button
+                              variant="table"
+                              type="button"
+                              disabled={completingId === task.id || deletingId === task.id}
+                              onClick={() => handleMarkDone(task)}
+                            >
+                              {completingId === task.id
+                                ? t("tasks.markDoneSubmitting")
+                                : t("tasks.markDone")}
+                            </Button>
+                          ) : null}
+                          {canDelete ? (
+                            <Button
+                              variant="table"
+                              type="button"
+                              disabled={deletingId === task.id || completingId === task.id}
+                              onClick={() => handleRemoveTask(task)}
+                            >
+                              {deletingId === task.id ? t("common.removing") : t("common.remove")}
+                            </Button>
+                          ) : null}
+                        </div>
                       ),
                     },
                   ]
