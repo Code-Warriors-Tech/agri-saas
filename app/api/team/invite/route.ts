@@ -97,9 +97,18 @@ export async function POST(request: Request) {
     } catch (emailError) {
       await prisma.organizationInvitation.delete({ where: { id: invitation.id } });
       console.error("[team invite email]", emailError);
+
+      const detail =
+        emailError instanceof Error ? emailError.message : "Unknown email delivery error";
+      const isDev = process.env.NODE_ENV === "development";
+
       return NextResponse.json(
-        { error: "Unable to send invitation email. Please try again later." },
-        { status: 503 }
+        {
+          error: isDev
+            ? detail
+            : "Unable to send invitation email. Please try again later.",
+        },
+        { status: 503 },
       );
     }
 

@@ -1,10 +1,16 @@
 import nodemailer from "nodemailer";
+import type SMTPTransport from "nodemailer/lib/smtp-transport";
 
 type SendEmailInput = {
   to: string;
   subject: string;
   html: string;
   text?: string;
+};
+
+type EmailSender = {
+  name: string;
+  email: string;
 };
 
 function stripHtml(html: string) {
@@ -15,11 +21,35 @@ function getFromAddress() {
   return process.env.EMAIL_FROM?.trim() || "AgriSaaS <noreply@agrisaas.local>";
 }
 
+export function parseEmailFrom(from: string): EmailSender {
+  const trimmed = from.trim().replace(/^['"]|['"]$/g, "");
+  const match = /^(.+?)\s*<([^>]+)>$/.exec(trimmed);
+  if (match) {
+    return { name: match[1].trim(), email: match[2].trim() };
+  }
+
+  return { name: "AgriSaaS", email: trimmed };
+}
+
+function getBrevoApiKey() {
+  const explicit = process.env.BREVO_API_KEY?.trim();
+  if (explicit) {
+    return explicit;
+  }
+
+  const smtpPass = process.env.SMTP_PASS?.trim();
+  if (smtpPass?.startsWith("xkeysib-")) {
+    return smtpPass;
+  }
+
+  return null;
+}
+
 function getSmtpConfig() {
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
 
-  if (!user || !pass) {
+  if (!user || !pass || pass.startsWith("xkeysib-")) {
     return null;
   }
 
@@ -34,13 +64,70 @@ function getSmtpConfig() {
   };
 }
 
+function getResendApiKey() {
+  return process.env.RESEND_API_KEY?.trim() || null;
+}
+
+function isEmailConfigured() {
+  return Boolean(getBrevoApiKey() || getSmtpConfig() || getResendApiKey());
+}
+
+function formatDeliveryError(error: unknown) {
+  return error instanceof Error ? error.message : "Unknown email delivery error";
+}
+
+async function sendViaBrevoApi({ to, subject, html, text }: SendEmailInput) {
+  const apiKey = getBrevoApiKey();
+  if (!apiKey) {
+    return false;
+  }
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      "api-key": apiKey,
+      "Content-Type": "application/json",
+      accept: "application/json",
+    },
+    body: JSON.stringify({
+      sender: parseEmailFrom(getFromAddress()),
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text ?? stripHtml(html),
+    }),
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new Error(`Brevo API email failed (${response.status}): ${body}`);
+  }
+
+  return true;
+}
+
 async function sendViaSmtp({ to, subject, html, text }: SendEmailInput) {
   const config = getSmtpConfig();
   if (!config) {
-    throw new Error("SMTP is not configured.");
+    return false;
   }
 
-  const transporter = nodemailer.createTransport(config);
+  const transportOptions = {
+    host: config.host,
+    port: config.port,
+    secure: config.secure,
+    auth: config.auth,
+    requireTLS: !config.secure,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 15_000,
+    tls: {
+      minVersion: "TLSv1.2",
+    },
+  } as SMTPTransport.Options;
+
+  const transporter = nodemailer.createTransport(transportOptions);
+
   await transporter.sendMail({
     from: getFromAddress(),
     to,
@@ -48,10 +135,12 @@ async function sendViaSmtp({ to, subject, html, text }: SendEmailInput) {
     html,
     text: text ?? stripHtml(html),
   });
+
+  return true;
 }
 
 async function sendViaResend({ to, subject, html, text }: SendEmailInput) {
-  const resendKey = process.env.RESEND_API_KEY?.trim();
+  const resendKey = getResendApiKey();
   if (!resendKey) {
     return false;
   }
@@ -73,25 +162,47 @@ async function sendViaResend({ to, subject, html, text }: SendEmailInput) {
 
   if (!response.ok) {
     const body = await response.text();
-    throw new Error(`Email delivery failed: ${body}`);
+    throw new Error(`Resend email failed (${response.status}): ${body}`);
   }
 
   return true;
 }
 
-function isEmailConfigured() {
-  return Boolean(getSmtpConfig() || process.env.RESEND_API_KEY?.trim());
-}
-
 export async function sendEmail(input: SendEmailInput) {
-  if (getSmtpConfig()) {
-    await sendViaSmtp(input);
-    return;
+  const failures: string[] = [];
+
+  if (getBrevoApiKey()) {
+    try {
+      if (await sendViaBrevoApi(input)) {
+        return;
+      }
+    } catch (error) {
+      failures.push(formatDeliveryError(error));
+    }
   }
 
-  const sentWithResend = await sendViaResend(input);
-  if (sentWithResend) {
-    return;
+  if (getSmtpConfig()) {
+    try {
+      if (await sendViaSmtp(input)) {
+        return;
+      }
+    } catch (error) {
+      failures.push(formatDeliveryError(error));
+    }
+  }
+
+  if (getResendApiKey()) {
+    try {
+      if (await sendViaResend(input)) {
+        return;
+      }
+    } catch (error) {
+      failures.push(formatDeliveryError(error));
+    }
+  }
+
+  if (failures.length > 0) {
+    throw new Error(failures.join(" | "));
   }
 
   console.info("[email]", {
@@ -103,7 +214,9 @@ export async function sendEmail(input: SendEmailInput) {
 
 export async function sendRequiredEmail(input: SendEmailInput) {
   if (!isEmailConfigured()) {
-    throw new Error("Email delivery is not configured.");
+    throw new Error(
+      "Email delivery is not configured. Set BREVO_API_KEY (recommended) or SMTP_USER/SMTP_PASS on the server.",
+    );
   }
 
   await sendEmail(input);

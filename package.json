@@ -16,7 +16,8 @@
     "vercel:deploy": "npx vercel --prod --yes",
     "db:seed": "npx tsx prisma/seed.ts",
     "db:clear-mock": "npx tsx prisma/clear-tenant-data.ts",
-    "db:studio": "npx prisma studio"
+    "db:studio": "npx prisma studio",
+    "env:sync-email-vercel": "node scripts/sync-email-env-vercel.mjs"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
