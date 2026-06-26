@@ -35,7 +35,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
       data: { status: "cancelled" },
     });
 
-    return NextResponse.json({ message: `Cancelled invitation for ${invitation.email}.` });
+    return NextResponse.json({ message: `Revoked invitation for ${invitation.email}.` });
   } catch {
     return NextResponse.json({ error: "Unable to cancel invitation." }, { status: 500 });
   }

@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { InviteTeamMember } from "../../components/InviteTeamMember";
+import { PendingTeamInvitations } from "../../components/PendingTeamInvitations";
 import { NotificationSettings } from "../../components/NotificationSettings";
 import { PageHeader } from "../../components/PageHeader";
 import { ReadOnlyBanner } from "../../components/ReadOnlyBanner";
@@ -16,6 +18,7 @@ export default function SettingsPage() {
   const { role } = usePermissions();
   const { t, locale } = useLanguage();
   const roleLabel = getRoleLabel(locale, role);
+  const [inviteRefreshKey, setInviteRefreshKey] = useState(0);
 
   if (isSuperAdmin(role)) {
     return (
@@ -41,7 +44,8 @@ export default function SettingsPage() {
 
       <RoleGate permission="canManageUsers">
         <section className="section">
-          <InviteTeamMember compact />
+          <InviteTeamMember compact onInvited={() => setInviteRefreshKey((key) => key + 1)} />
+          <PendingTeamInvitations refreshKey={inviteRefreshKey} showTitle={false} />
         </section>
       </RoleGate>
 

@@ -9,6 +9,7 @@ import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
 import { DataList } from "./DataList";
 import { InviteTeamMember } from "./InviteTeamMember";
+import { PendingTeamInvitations } from "./PendingTeamInvitations";
 import { useLanguage } from "./LanguageSelector";
 
 type TeamMember = {
@@ -138,25 +139,6 @@ export function TeamManager() {
     }
   }
 
-  async function handleCancelInvite(invitationId: string) {
-    setMessage("");
-    setError("");
-
-    try {
-      const response = await fetch(`/api/team/invitations/${invitationId}`, { method: "DELETE" });
-      const data = (await response.json()) as { message?: string; error?: string };
-
-      if (!response.ok) {
-        throw new Error(data.error ?? t("team.errors.cancelInvite"));
-      }
-
-      setMessage(data.message ?? t("team.messages.inviteCancelled"));
-      await loadTeam();
-    } catch (caughtError) {
-      setError(caughtError instanceof Error ? caughtError.message : t("team.errors.cancelInvite"));
-    }
-  }
-
   if (!canManage) {
     return (
       <section className="section">
@@ -280,23 +262,11 @@ export function TeamManager() {
 
       {team?.invitations.length ? (
         <section className="section">
-          <h2>{t("team.invitationsTitle")}</h2>
-          <div className="card-list">
-            {team.invitations.map((invite) => (
-              <article className="card" key={invite.id}>
-                <strong>{invite.email}</strong>
-                <p>
-                  {t("team.invitation.expires", {
-                    role: invite.roleLabel,
-                    date: new Date(invite.expiresAt).toLocaleDateString(),
-                  })}
-                </p>
-                <Button type="button" onClick={() => handleCancelInvite(invite.id)}>
-                  {t("team.invitation.cancel")}
-                </Button>
-              </article>
-            ))}
-          </div>
+          <PendingTeamInvitations
+            invitations={team.invitations}
+            onChanged={loadTeam}
+            showTitle
+          />
         </section>
       ) : null}
     </>

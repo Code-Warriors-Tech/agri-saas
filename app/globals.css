@@ -619,6 +619,10 @@ select {
   gap: 12px;
 }
 
+.pending-invitations {
+  margin-top: 16px;
+}
+
 .role-cards {
   display: grid;
   gap: 12px;
