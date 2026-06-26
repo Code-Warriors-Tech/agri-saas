@@ -743,7 +743,8 @@ export const enMessages = {
 
   "team.workspace": "Workspace",
   "team.roleForAria": "Role for {name}",
-  "team.invite.created": "Invitation created.",
+  "team.invite.created": "Invitation email sent.",
+  "team.invite.sent": "Invitation email sent to {email}.",
   "team.invite.sendFailed": "Unable to send invitation.",
   "team.invite.copyManual": "Copy the link manually from the field below.",
   "team.invite.descriptionEmail":

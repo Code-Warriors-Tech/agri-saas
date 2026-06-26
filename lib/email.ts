@@ -79,6 +79,10 @@ async function sendViaResend({ to, subject, html, text }: SendEmailInput) {
   return true;
 }
 
+export function isEmailConfigured() {
+  return Boolean(getSmtpConfig() || process.env.RESEND_API_KEY?.trim());
+}
+
 export async function sendEmail(input: SendEmailInput) {
   if (getSmtpConfig()) {
     await sendViaSmtp(input);
@@ -95,6 +99,14 @@ export async function sendEmail(input: SendEmailInput) {
     subject: input.subject,
     text: input.text ?? stripHtml(input.html),
   });
+}
+
+export async function sendRequiredEmail(input: SendEmailInput) {
+  if (!isEmailConfigured()) {
+    throw new Error("Email delivery is not configured.");
+  }
+
+  await sendEmail(input);
 }
 
 export function buildAppUrl(path: string, request?: Request) {

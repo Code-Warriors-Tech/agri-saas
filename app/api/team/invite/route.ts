@@ -4,7 +4,7 @@ import { inviteUserToOrganization } from "../../../../lib/auth";
 import { requirePermission } from "../../../../lib/api-auth";
 import { enforceRateLimit } from "../../../../lib/rate-limit";
 import { buildInviteUrl, ensureFreePlanSeatLimit } from "../../../../lib/invitations";
-import { sendEmail } from "../../../../lib/email";
+import { sendRequiredEmail } from "../../../../lib/email";
 import { formatRole } from "../../../../lib/permissions";
 import { prisma } from "../../../../lib/prisma";
 import { canAssignRole, isValidWorkforceRole } from "../../../../lib/team";
@@ -86,13 +86,23 @@ export async function POST(request: Request) {
     );
 
     const inviteUrl = buildInviteUrl(invitation.token, request);
+    const roleLabel = formatRole(role);
 
-    await sendEmail({
-      to: email,
-      subject: `You're invited to join ${organization.name} on AgriSaaS`,
-      html: `<p>You have been invited to join <strong>${organization.name}</strong> as ${formatRole(role)}.</p><p><a href="${inviteUrl}">Accept invitation</a></p><p>This link expires in 7 days. You can also copy the link: ${inviteUrl}</p>`,
-      text: `Join ${organization.name} on AgriSaaS: ${inviteUrl}`,
-    });
+    try {
+      await sendRequiredEmail({
+        to: email,
+        subject: `You're invited to join ${organization.name} on AgriSaaS`,
+        html: `<p>You have been invited to join <strong>${organization.name}</strong> on AgriSaaS as ${roleLabel}.</p><p><a href="${inviteUrl}">Accept invitation</a></p><p>This link expires in 7 days. Sign up with this email address (${email}).</p>`,
+        text: `You have been invited to join ${organization.name} on AgriSaaS as ${roleLabel}. Accept the invitation: ${inviteUrl}. This link expires in 7 days. Sign up with ${email}.`,
+      });
+    } catch (emailError) {
+      await prisma.organizationInvitation.delete({ where: { id: invitation.id } });
+      console.error("[team invite email]", emailError);
+      return NextResponse.json(
+        { error: "Unable to send invitation email. Please try again later." },
+        { status: 503 }
+      );
+    }
 
     return NextResponse.json(
       {
@@ -101,9 +111,8 @@ export async function POST(request: Request) {
           email: invitation.email,
           role: invitation.role,
           expiresAt: invitation.expiresAt.toISOString(),
-          inviteUrl,
         },
-        message: `Invitation email sent to ${email}. They can also use the invite link below.`,
+        message: `Invitation email sent to ${email}.`,
       },
       { status: 201 }
     );

@@ -124,7 +124,9 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData>(emptyDashboard);
   const [loading, setLoading] = useState(true);
   const role = user?.role;
-  const showRevenue = canAccess(role, "canViewAnalytics");
+  const isFreePlan = (user?.organization?.plan ?? "free") === "free";
+  const showProOverview = !isFreePlan;
+  const showRevenue = showProOverview && canAccess(role, "canViewAnalytics");
   const showAnalytics = canAccess(role, "canViewAnalytics");
   const canManageFarms = canAccess(role, "canManageFarms");
 
@@ -395,39 +397,42 @@ export default function DashboardPage() {
           )}
         </section>
 
-        <section className="widget crop-status-widget">
-          <div className="widget-header">
-            <h3>{t("dashboard.widgets.cropStatus")}</h3>
-            <Link href="/crops" className="widget-link">
-              {t("dashboard.widgetLinks.viewAll")}
-            </Link>
-          </div>
-          {data.cropStatus.length === 0 ? (
-            <p className="form-hint">{t("dashboard.empty.noCrops")}</p>
-          ) : (
-            <div className="crop-status-list">
-              {data.cropStatus.map((crop) => (
-                <div key={crop.id} className="crop-status-item">
-                  <div className="crop-info">
-                    <span className="crop-name">{crop.name}</span>
-                    <span className="crop-field">{crop.field}</span>
-                  </div>
-                  <div className="crop-progress">
-                    <div className="progress-bar">
-                      <div className={`progress-fill ${crop.status}`} style={{ width: `${crop.progress}%` }} />
-                    </div>
-                    <span className="progress-text">{crop.progress}%</span>
-                  </div>
-                  <div className={`crop-stage ${crop.status}`}>
-                    {crop.status === "healthy" ? <FiCheckCircle /> : <FiAlertTriangle />}
-                    <span>{crop.stage}</span>
-                  </div>
-                </div>
-              ))}
+        {showProOverview ? (
+          <section className="widget crop-status-widget">
+            <div className="widget-header">
+              <h3>{t("dashboard.widgets.cropStatus")}</h3>
+              <Link href="/crops" className="widget-link">
+                {t("dashboard.widgetLinks.viewAll")}
+              </Link>
             </div>
-          )}
-        </section>
+            {data.cropStatus.length === 0 ? (
+              <p className="form-hint">{t("dashboard.empty.noCrops")}</p>
+            ) : (
+              <div className="crop-status-list">
+                {data.cropStatus.map((crop) => (
+                  <div key={crop.id} className="crop-status-item">
+                    <div className="crop-info">
+                      <span className="crop-name">{crop.name}</span>
+                      <span className="crop-field">{crop.field}</span>
+                    </div>
+                    <div className="crop-progress">
+                      <div className="progress-bar">
+                        <div className={`progress-fill ${crop.status}`} style={{ width: `${crop.progress}%` }} />
+                      </div>
+                      <span className="progress-text">{crop.progress}%</span>
+                    </div>
+                    <div className={`crop-stage ${crop.status}`}>
+                      {crop.status === "healthy" ? <FiCheckCircle /> : <FiAlertTriangle />}
+                      <span>{crop.stage}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        ) : null}
 
+        {showProOverview ? (
         <section className="widget yield-widget">
           <div className="widget-header">
             <h3>{t("dashboard.widgets.yieldTrends")}</h3>
@@ -454,7 +459,9 @@ export default function DashboardPage() {
             </div>
           )}
         </section>
+        ) : null}
 
+        {showProOverview ? (
         <section className="widget inventory-widget">
           <div className="widget-header">
             <h3>{t("dashboard.widgets.inventoryAlerts")}</h3>
@@ -482,7 +489,9 @@ export default function DashboardPage() {
             </div>
           )}
         </section>
+        ) : null}
 
+        {showProOverview ? (
         <section className="widget tasks-widget">
           <div className="widget-header">
             <h3>{t("dashboard.widgets.upcomingTasks")}</h3>
@@ -513,6 +522,7 @@ export default function DashboardPage() {
             </div>
           )}
         </section>
+        ) : null}
 
         <section className="widget activity-widget">
           <div className="widget-header">
