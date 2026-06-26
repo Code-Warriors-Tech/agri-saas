@@ -24,7 +24,8 @@ import { OnboardingChecklist } from "../../components/OnboardingChecklist";
 import { RoleBadge } from "../../components/RoleBadge";
 import { useAuth } from "../../components/AuthProvider";
 import { useLanguage } from "../../components/LanguageSelector";
-import { canAccess } from "../../lib/permissions";
+import { canAccess, canAccessAnalytics } from "../../lib/permissions";
+import { isFreeSubscriptionPlan } from "../../lib/subscription-plans";
 import { getRoleSummary, getDateLocale } from "../../lib/i18n";
 import { formatNaira } from "../../lib/format";
 
@@ -122,10 +123,10 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData>(emptyDashboard);
   const [loading, setLoading] = useState(true);
   const role = user?.role;
-  const isFreePlan = (user?.organization?.plan ?? "free") === "free";
-  const showProOverview = !isFreePlan;
-  const showRevenue = showProOverview && canAccess(role, "canViewAnalytics");
-  const showAnalytics = canAccess(role, "canViewAnalytics");
+  const plan = user?.organization?.plan ?? "free";
+  const showProOverview = !isFreeSubscriptionPlan(plan);
+  const showAnalytics = canAccessAnalytics(role, plan);
+  const showRevenue = showAnalytics;
   const canManageFarms = canAccess(role, "canManageFarms");
 
   useEffect(() => {

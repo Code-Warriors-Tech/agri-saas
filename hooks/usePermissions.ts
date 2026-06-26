@@ -20,8 +20,9 @@ export function usePermissions() {
       roleLabel: formatRole(role),
       isReadOnly: isReadOnlyRole(role),
       can: (permission: PermissionKey) => canAccess(role, permission),
-      canAccessRoute: (pathname: string) => canAccessRoute(pathname, role),
+      canAccessRoute: (pathname: string) =>
+        canAccessRoute(pathname, role, user?.organization?.plan),
     }),
-    [role]
+    [role, user?.organization?.plan]
   );
 }

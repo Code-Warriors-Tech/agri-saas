@@ -1,3 +1,5 @@
+import { isFreeSubscriptionPlan } from "./subscription-plans";
+
 export const ROLE_PERMISSIONS = {
   SUPER_ADMIN: {
     canViewDashboard: true,
@@ -139,6 +141,13 @@ export function canAccess(role: string | undefined | null, permission: Permissio
   return Boolean(permissions[permission]);
 }
 
+export function canAccessAnalytics(
+  role: string | undefined | null,
+  plan: string | undefined | null,
+) {
+  return canAccess(role, "canViewAnalytics") && !isFreeSubscriptionPlan(plan ?? "free");
+}
+
 export function isReadOnlyRole(role: string | undefined | null) {
   return canAccess(role, "readOnly");
 }
@@ -181,10 +190,17 @@ function getRoutePermission(pathname: string): PermissionKey | null {
   return "canViewDashboard";
 }
 
-export function canAccessRoute(pathname: string, role: string | undefined | null) {
+export function canAccessRoute(
+  pathname: string,
+  role: string | undefined | null,
+  plan?: string | null,
+) {
   const permission = getRoutePermission(pathname);
   if (!permission) {
     return true;
+  }
+  if (permission === "canViewAnalytics") {
+    return canAccessAnalytics(role, plan);
   }
   return canAccess(role, permission);
 }

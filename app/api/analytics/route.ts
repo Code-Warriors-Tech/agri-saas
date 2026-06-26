@@ -1,17 +1,26 @@
 import { NextResponse } from "next/server";
-import { requireAuth } from "../../../lib/api-auth";
+import { requirePermission } from "../../../lib/api-auth";
 import { prisma } from "../../../lib/prisma";
 import { farmIdsForUser, farmWhereForUser } from "../../../lib/scope";
+import { isFreeSubscriptionPlan } from "../../../lib/subscription-plans";
 import type { CropAreaPoint, YieldTrendPoint } from "../../../lib/types";
 
 export async function GET() {
-  const auth = await requireAuth();
+  const auth = await requirePermission("canViewAnalytics");
   if (auth.error) {
     return auth.error;
   }
 
+  const user = auth.user!;
+  const plan = user.organization?.plan ?? "free";
+  if (isFreeSubscriptionPlan(plan)) {
+    return NextResponse.json(
+      { error: "Analytics requires a Pro or Enterprise plan." },
+      { status: 403 },
+    );
+  }
+
   try {
-    const user = auth.user!;
     const farmIds = await farmIdsForUser(prisma, user);
 
     const [farmCount, cropCount, harvestLogs, cycles] = await Promise.all([

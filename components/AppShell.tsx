@@ -33,7 +33,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
   const { isAuthenticated, isReady, user } = useAuth();
   const { t } = useLanguage();
   const isAuthRoute = authRoutes.some((route) => pathname === route);
-  const routeAllowed = canAccessRoute(pathname, user?.role);
+  const routeAllowed = canAccessRoute(pathname, user?.role, user?.organization?.plan);
 
   useEffect(() => {
     if (!isReady) {

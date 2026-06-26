@@ -22,7 +22,7 @@ import {
   FiSidebar,
   FiShield,
 } from "react-icons/fi";
-import { canAccess } from "../lib/permissions";
+import { canAccess, canAccessRoute } from "../lib/permissions";
 import { isSuperAdmin } from "../lib/super-admin";
 import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
@@ -58,7 +58,7 @@ export function Sidebar() {
     if (superAdmin) {
       return SUPER_ADMIN_NAV_HREFS.has(item.href);
     }
-    return item.permission === undefined || canAccess(user?.role, item.permission);
+    return canAccessRoute(item.href, user?.role, user?.organization?.plan);
   });
 
   return (

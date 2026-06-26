@@ -40,6 +40,10 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanConf
 
 export const FREE_PLAN_MAX_USERS = SUBSCRIPTION_PLANS.free.maxUsers;
 
+export function isFreeSubscriptionPlan(plan: string) {
+  return (plan.trim().toLowerCase() || "free") === "free";
+}
+
 export function getSubscriptionPlan(plan: string): SubscriptionPlanConfig | null {
   const key = plan.trim().toLowerCase() as SubscriptionPlanId;
   return SUBSCRIPTION_PLANS[key] ?? null;
