@@ -13,7 +13,14 @@ import { NotificationProvider } from "./NotificationProvider";
 import { Sidebar } from "./Sidebar";
 import { SuspendedOrgBanner } from "./SuspendedOrgBanner";
 
-const authRoutes = ["/login", "/signup", "/forgot-password", "/reset-password", "/verify-email"];
+const publicRoutes = [
+  "/login",
+  "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/verify-email",
+  "/offline",
+];
 
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -32,7 +39,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { isAuthenticated, isReady, user } = useAuth();
   const { t } = useLanguage();
-  const isAuthRoute = authRoutes.some((route) => pathname === route);
+  const isPublicRoute = publicRoutes.some((route) => pathname === route);
   const routeAllowed = canAccessRoute(pathname, user?.role, user?.organization?.plan);
 
   useEffect(() => {
@@ -40,17 +47,17 @@ function AppShellContent({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (!isAuthenticated && !isAuthRoute) {
+    if (!isAuthenticated && !isPublicRoute) {
       router.replace("/login");
       return;
     }
 
-    if (isAuthenticated && isAuthRoute) {
+    if (isAuthenticated && isPublicRoute && pathname !== "/offline") {
       router.replace(getDefaultRouteForRole(user?.role));
     }
-  }, [isAuthenticated, isAuthRoute, isReady, router, user?.role]);
+  }, [isAuthenticated, isPublicRoute, isReady, pathname, router, user?.role]);
 
-  if (!isReady || (!isAuthenticated && !isAuthRoute)) {
+  if (!isReady || (!isAuthenticated && !isPublicRoute)) {
     return (
       <div className="auth-shell auth-shell-loading">
         <div className="auth-status" role="status">
@@ -61,7 +68,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
     );
   }
 
-  if (isAuthRoute) {
+  if (isPublicRoute) {
     return children;
   }
 
