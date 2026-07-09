@@ -10,12 +10,16 @@ import { useLanguage } from "./LanguageSelector";
 type FarmForm = {
   name: string;
   region: string;
+  totalArea: string;
+  soilType: string;
   status: string;
 };
 
 const initialForm: FarmForm = {
   name: "",
   region: "",
+  totalArea: "",
+  soilType: "",
   status: "active",
 };
 
@@ -52,6 +56,8 @@ export function FarmManager() {
         body: JSON.stringify({
           name: form.name,
           region: form.region,
+          totalArea: form.totalArea ? Number(form.totalArea) : undefined,
+          soilType: form.soilType || undefined,
           status: form.status,
         }),
       });
@@ -96,6 +102,27 @@ export function FarmManager() {
             <label>
               {t("farms.form.region")}
               <input name="region" value={form.region} onChange={(e) => setForm({ ...form, region: e.target.value })} required />
+            </label>
+            <label>
+              {t("farms.form.totalArea")}
+              <input
+                name="totalArea"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder={t("farms.form.totalAreaPlaceholder")}
+                value={form.totalArea}
+                onChange={(e) => setForm({ ...form, totalArea: e.target.value })}
+              />
+            </label>
+            <label>
+              {t("farms.form.soilType")}
+              <input
+                name="soilType"
+                placeholder={t("farms.form.soilTypePlaceholder")}
+                value={form.soilType}
+                onChange={(e) => setForm({ ...form, soilType: e.target.value })}
+              />
             </label>
             <label>
               {t("farms.form.status")}

@@ -1,39 +1,97 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { LivestockManager } from "../../../components/LivestockManager";
 import { ReadOnlyBanner } from "../../../components/ReadOnlyBanner";
+import { Button } from "../../../components/Button";
 import { useLanguage } from "../../../components/LanguageSelector";
+import { usePermissions } from "../../../hooks/usePermissions";
 import type { CropListItem, FarmListItem } from "../../../lib/types";
+
+function isEmpty(value: string | undefined) {
+  return !value || value === "—";
+}
+
+function parseArea(value: string | undefined) {
+  if (isEmpty(value)) return "";
+  const match = value?.match(/[\d.]+/);
+  return match?.[0] ?? "";
+}
 
 export default function FarmDetailsPage() {
   const { t } = useLanguage();
   const params = useParams();
   const id = typeof params.id === "string" ? params.id : "";
+  const { can } = usePermissions();
+  const canEdit = can("canManageFarms");
   const [farm, setFarm] = useState<FarmListItem | null>(null);
   const [crops, setCrops] = useState<CropListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [form, setForm] = useState({ totalArea: "", soilType: "" });
+
+  async function loadFarm() {
+    const [farmResponse, cropResponse] = await Promise.all([
+      fetch(`/api/farms/${id}`),
+      fetch(`/api/crops?farmId=${id}`),
+    ]);
+    const farmData = (await farmResponse.json()) as { farm?: FarmListItem };
+    const cropData = (await cropResponse.json()) as { crops?: CropListItem[] };
+
+    if (!farmData.farm) {
+      setMissing(true);
+      return;
+    }
+
+    setFarm(farmData.farm);
+    setCrops(cropData.crops ?? []);
+    setForm({
+      totalArea: parseArea(farmData.farm.area),
+      soilType: isEmpty(farmData.farm.soilType) ? "" : (farmData.farm.soilType ?? ""),
+    });
+  }
 
   useEffect(() => {
     if (!id) return;
-
-    Promise.all([
-      fetch(`/api/farms/${id}`).then((res) => res.json()),
-      fetch(`/api/crops?farmId=${id}`).then((res) => res.json()),
-    ])
-      .then(([farmData, cropData]) => {
-        if (!farmData.farm) {
-          setMissing(true);
-          return;
-        }
-        setFarm(farmData.farm);
-        setCrops(cropData.crops ?? []);
-      })
-      .finally(() => setLoading(false));
+    loadFarm().finally(() => setLoading(false));
   }, [id]);
+
+  async function handleSave(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+
+    try {
+      const response = await fetch(`/api/farms/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          totalArea: form.totalArea ? Number(form.totalArea) : null,
+          soilType: form.soilType.trim() || null,
+        }),
+      });
+      const data = (await response.json()) as { error?: string };
+
+      if (!response.ok) {
+        throw new Error(data.error ?? t("farms.detail.errors.updateDetails"));
+      }
+
+      await loadFarm();
+      setEditing(false);
+      setMessage(t("farms.detail.detailsUpdated"));
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : t("farms.detail.errors.save"));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   if (loading) {
     return <p className="form-hint">{t("farms.detail.loading")}</p>;
@@ -66,24 +124,66 @@ export default function FarmDetailsPage() {
       </section>
 
       <section className="section">
-        <div className="detail-grid field-meta-grid">
-          <div className="detail-card">
-            <span>{t("farms.detail.region")}</span>
-            <strong>{farm.region}</strong>
+        <div className="section-header">
+          <div>
+            <h2>{t("farms.detail.overview")}</h2>
           </div>
-          <div className="detail-card">
-            <span>{t("farms.detail.totalArea")}</span>
-            <strong>{farm.area}</strong>
-          </div>
-          <div className="detail-card">
-            <span>{t("farms.detail.soilType")}</span>
-            <strong>{farm.soilType}</strong>
-          </div>
-          <div className="detail-card">
-            <span>{t("farms.detail.lastUpdated")}</span>
-            <strong>{farm.lastInspection}</strong>
-          </div>
+          {canEdit ? (
+            <Button variant="primary" type="button" onClick={() => setEditing((value) => !value)}>
+              {editing ? t("farms.detail.cancelEdit") : t("farms.detail.editDetails")}
+            </Button>
+          ) : null}
         </div>
+
+        {editing && canEdit ? (
+          <form className="farm-form" onSubmit={handleSave}>
+            <div className="form-grid">
+              <label>
+                {t("farms.detail.totalArea")}
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.totalArea}
+                  onChange={(event) => setForm({ ...form, totalArea: event.target.value })}
+                  placeholder={t("farms.form.totalAreaPlaceholder")}
+                />
+              </label>
+              <label>
+                {t("farms.detail.soilType")}
+                <input
+                  value={form.soilType}
+                  onChange={(event) => setForm({ ...form, soilType: event.target.value })}
+                  placeholder={t("farms.form.soilTypePlaceholder")}
+                />
+              </label>
+            </div>
+            {error ? <p className="form-error">{error}</p> : null}
+            <Button variant="primary" type="submit" disabled={saving}>
+              {saving ? t("common.saving") : t("farms.detail.saveDetails")}
+            </Button>
+          </form>
+        ) : (
+          <div className="detail-grid field-meta-grid">
+            <div className="detail-card">
+              <span>{t("farms.detail.region")}</span>
+              <strong>{farm.region}</strong>
+            </div>
+            <div className="detail-card">
+              <span>{t("farms.detail.totalArea")}</span>
+              <strong>{farm.area}</strong>
+            </div>
+            <div className="detail-card">
+              <span>{t("farms.detail.soilType")}</span>
+              <strong>{farm.soilType}</strong>
+            </div>
+            <div className="detail-card">
+              <span>{t("farms.detail.lastUpdated")}</span>
+              <strong>{farm.lastInspection}</strong>
+            </div>
+          </div>
+        )}
+        {message ? <p className="form-success">{message}</p> : null}
       </section>
 
       <section className="section">

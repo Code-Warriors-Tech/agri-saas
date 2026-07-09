@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
+  FiActivity,
+  FiCalendar,
   FiCheck,
   FiLayers,
   FiMapPin,
@@ -19,10 +21,31 @@ import { FormField } from "./FormField";
 import { FormPanel } from "./FormPanel";
 import { useLanguage } from "./LanguageSelector";
 
+const growthStages = [
+  "PLANNING",
+  "PLANTED",
+  "GERMINATION",
+  "VEGETATIVE",
+  "FLOWERING",
+  "FRUITING",
+  "MATURING",
+  "HARVEST_READY",
+  "HARVESTED",
+  "POST_HARVEST",
+] as const;
+
+const healthStatuses = ["active", "planned", "failed", "completed"] as const;
+
 type CropForm = {
   name: string;
   variety: string;
   category: string;
+  growthStage: (typeof growthStages)[number];
+  area: string;
+  plantingDate: string;
+  expectedHarvestDate: string;
+  status: (typeof healthStatuses)[number];
+  notes: string;
   farmIds: string[];
 };
 
@@ -30,6 +53,12 @@ const initialForm: CropForm = {
   name: "",
   variety: "",
   category: "",
+  growthStage: "PLANNING",
+  area: "",
+  plantingDate: "",
+  expectedHarvestDate: "",
+  status: "active",
+  notes: "",
   farmIds: [],
 };
 
@@ -62,6 +91,16 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
       { value: "Oilseed", label: t("crops.category.oilseed") },
       { value: "Forage", label: t("crops.category.forage") },
       { value: "Other", label: t("crops.category.other") },
+    ],
+    [t],
+  );
+
+  const healthOptions = useMemo(
+    () => [
+      { value: "active", label: t("crops.form.healthStable") },
+      { value: "planned", label: t("crops.form.healthPlanning") },
+      { value: "failed", label: t("crops.form.healthAtRisk") },
+      { value: "completed", label: t("crops.form.healthHarvested") },
     ],
     [t],
   );
@@ -133,6 +172,12 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
     if (form.farmIds.length === 0) {
       nextErrors.farmIds = t("crops.validation.farm");
     }
+    if (form.area.trim()) {
+      const area = Number(form.area);
+      if (!Number.isFinite(area) || area <= 0) {
+        nextErrors.area = t("crops.validation.area");
+      }
+    }
     setFieldErrors(nextErrors);
     return Object.keys(nextErrors).length === 0;
   }
@@ -157,6 +202,12 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
           variety: form.variety.trim() || undefined,
           category: form.category || undefined,
           farmIds: form.farmIds,
+          growthStage: form.growthStage,
+          area: form.area.trim() ? Number(form.area) : undefined,
+          plantingDate: form.plantingDate || undefined,
+          expectedHarvestDate: form.expectedHarvestDate || undefined,
+          status: form.status,
+          notes: form.notes.trim() || undefined,
         }),
       });
 
@@ -278,6 +329,130 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
                     onChange={(event) => setForm({ ...form, variety: event.target.value })}
                     placeholder={t("crops.form.varietyPlaceholder")}
                     autoComplete="off"
+                  />
+                </FormField>
+              </div>
+            </section>
+
+            <section className="form-section">
+              <h4 className="form-section-title">{t("crops.form.trackingSection")}</h4>
+              <p className="form-section-subtitle">{t("crops.form.trackingSectionDesc")}</p>
+              <div className="form-section-grid">
+                <FormField
+                  label={t("crops.detail.growthStage")}
+                  htmlFor="crop-growth-stage"
+                  icon={<FiLayers />}
+                  hint={t("crops.form.growthStageHint")}
+                >
+                  <select
+                    id="crop-growth-stage"
+                    name="growthStage"
+                    value={form.growthStage}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        growthStage: event.target.value as CropForm["growthStage"],
+                      })
+                    }
+                  >
+                    {growthStages.map((stage) => (
+                      <option key={stage} value={stage}>
+                        {stage.replace(/_/g, " ")}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+
+                <FormField
+                  label={t("crops.detail.area")}
+                  htmlFor="crop-area"
+                  hint={t("crops.form.areaHint")}
+                  error={fieldErrors.area}
+                >
+                  <input
+                    id="crop-area"
+                    name="area"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.area}
+                    onChange={(event) => {
+                      setFieldErrors((current) => ({ ...current, area: undefined }));
+                      setForm({ ...form, area: event.target.value });
+                    }}
+                    placeholder={t("crops.detail.areaPlaceholder")}
+                    aria-invalid={Boolean(fieldErrors.area)}
+                  />
+                </FormField>
+
+                <FormField
+                  label={t("crops.detail.planted")}
+                  htmlFor="crop-planted"
+                  icon={<FiCalendar />}
+                  hint={t("crops.form.plantedHint")}
+                >
+                  <input
+                    id="crop-planted"
+                    name="plantingDate"
+                    type="date"
+                    value={form.plantingDate}
+                    onChange={(event) => setForm({ ...form, plantingDate: event.target.value })}
+                  />
+                </FormField>
+
+                <FormField
+                  label={t("crops.detail.harvestWindow")}
+                  htmlFor="crop-harvest-window"
+                  icon={<FiCalendar />}
+                  hint={t("crops.form.harvestWindowHint")}
+                >
+                  <input
+                    id="crop-harvest-window"
+                    name="expectedHarvestDate"
+                    type="date"
+                    value={form.expectedHarvestDate}
+                    onChange={(event) => setForm({ ...form, expectedHarvestDate: event.target.value })}
+                  />
+                </FormField>
+
+                <FormField
+                  label={t("crops.detail.health")}
+                  htmlFor="crop-health"
+                  icon={<FiActivity />}
+                  hint={t("crops.form.healthHint")}
+                >
+                  <select
+                    id="crop-health"
+                    name="status"
+                    value={form.status}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        status: event.target.value as CropForm["status"],
+                      })
+                    }
+                  >
+                    {healthOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </FormField>
+
+                <FormField
+                  label={t("common.notes")}
+                  htmlFor="crop-notes"
+                  hint={t("crops.form.notesHint")}
+                  className="form-section-span"
+                >
+                  <textarea
+                    id="crop-notes"
+                    name="notes"
+                    value={form.notes}
+                    onChange={(event) => setForm({ ...form, notes: event.target.value })}
+                    placeholder={t("crops.detail.notesPlaceholder")}
+                    rows={3}
                   />
                 </FormField>
               </div>

@@ -53,21 +53,33 @@ export async function PATCH(request: Request, { params }: RouteContext) {
       region?: string;
       status?: string;
       address?: string;
-      totalArea?: number;
-      soilType?: string;
+      totalArea?: number | null;
+      soilType?: string | null;
       irrigationType?: string;
     };
 
     const farm = await prisma.farm.update({
       where: { id: params.id },
       data: {
-        name: body.name?.trim(),
-        region: body.region?.trim(),
-        status: body.status?.trim(),
-        address: body.address?.trim(),
-        totalArea: body.totalArea,
-        soilType: body.soilType?.trim(),
-        irrigationType: body.irrigationType?.trim(),
+        ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+        ...(body.region !== undefined ? { region: body.region.trim() } : {}),
+        ...(body.status !== undefined ? { status: body.status.trim() } : {}),
+        ...(body.address !== undefined ? { address: body.address.trim() } : {}),
+        ...(body.totalArea !== undefined
+          ? {
+              totalArea:
+                body.totalArea === null ||
+                (typeof body.totalArea === "number" &&
+                  Number.isFinite(body.totalArea) &&
+                  body.totalArea > 0)
+                  ? body.totalArea
+                  : null,
+            }
+          : {}),
+        ...(body.soilType !== undefined ? { soilType: body.soilType?.trim() || null } : {}),
+        ...(body.irrigationType !== undefined
+          ? { irrigationType: body.irrigationType.trim() }
+          : {}),
       },
       include: {
         crops: true,

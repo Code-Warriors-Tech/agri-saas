@@ -61,8 +61,13 @@ select {
   display: flex;
   justify-content: flex-end;
   align-items: center;
+  gap: 10px;
   padding: 16px 32px 0;
   background: #f4f6fb;
+}
+
+.mobile-logout-btn {
+  display: none;
 }
 
 .content {
@@ -3300,6 +3305,10 @@ button.primary:hover {
 
   .app-top-bar {
     padding: 12px 20px 0;
+  }
+
+  .mobile-logout-btn {
+    display: inline-flex;
   }
 
   .section-header {

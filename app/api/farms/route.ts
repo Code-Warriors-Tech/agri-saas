@@ -43,11 +43,18 @@ export async function POST(request: Request) {
       name?: string;
       region?: string;
       status?: string;
+      totalArea?: number;
+      soilType?: string;
     };
 
     const name = body.name?.trim();
     const region = body.region?.trim();
     const status = body.status?.trim() || "active";
+    const soilType = body.soilType?.trim();
+    const totalArea =
+      typeof body.totalArea === "number" && Number.isFinite(body.totalArea) && body.totalArea > 0
+        ? body.totalArea
+        : undefined;
 
     if (!name || !region) {
       return NextResponse.json(
@@ -61,6 +68,8 @@ export async function POST(request: Request) {
         name,
         region,
         status,
+        totalArea,
+        soilType,
         organizationId: session.user.organizationId,
         ownerId: session.user.id,
       },
