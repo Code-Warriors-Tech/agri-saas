@@ -5,7 +5,7 @@ import { getRoleLabel } from "../lib/i18n";
 import { useLanguage } from "./LanguageSelector";
 
 type AccessDeniedProps = {
-  role?: string | null;
+  role?: string | null;  
   message?: string;
 };
 
