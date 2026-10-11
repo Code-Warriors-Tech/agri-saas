@@ -436,9 +436,11 @@ model InventoryLog {
   userId         String
   user           User     @relation(fields: [userId], references: [id])
   createdAt      DateTime @default(now())
+  reversedAt     DateTime?
 
   @@index([inventoryId])
   @@index([userId])
+  @@index([reversedAt])
 }
 
 // Equipment tracking
@@ -611,4 +613,31 @@ model Subscription {
 
   @@index([userId])
   @@index([organizationId])
+}
+
+// ============================================
+// PROFITABILITY EVIDENCE
+// ============================================
+// Financial evidence is intentionally kept separate from operational logs so
+// historical records can be compared with activity recorded after adoption.
+model FinancialRecord {
+  id             String   @id @default(cuid())
+  organizationId String
+  farmId         String?
+  occurredAt     DateTime
+  period         String   // before_agrisaas, with_agrisaas
+  direction      String   // income, expense
+  category       String   // crop_sale, livestock_sale, feed, fertilizer, labour, etc.
+  amount         Float
+  currency       String   @default("NGN")
+  description    String?
+  evidenceRef    String?  // receipt number, invoice, ledger page, or bank reference
+  recordedById   String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([organizationId])
+  @@index([farmId])
+  @@index([occurredAt])
+  @@index([period])
 }

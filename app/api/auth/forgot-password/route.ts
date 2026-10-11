@@ -12,6 +12,11 @@ import { generateSecureToken } from "../../../../lib/security";
 const GENERIC_SUCCESS =
   "If an account exists for that email, we sent a password reset link. Check your inbox.";
 
+function resetEmailHtml(name: string, resetUrl: string) {
+  const safeName = name.replace(/[<>&"']/g, "");
+  return `<p>Hi ${safeName},</p><p>We received a request to reset your password.</p><p><a href="${resetUrl}">Reset password</a></p><p>This link expires in 1 hour. If you did not request this, you can ignore this email.</p>`;
+}
+
 export async function POST(request: Request) {
   const rateLimited = enforceRateLimit(request, "forgot-password", 5, 60 * 60 * 1000);
   if (rateLimited) {
@@ -43,7 +48,7 @@ export async function POST(request: Request) {
       await sendEmail({
         to: email,
         subject: "Reset your AgriSaaS password",
-        html: `<p>Hi ${user.name},</p><p>We received a request to reset your password.</p><p><a href="${resetUrl}">Reset password</a></p><p>This link expires in 1 hour. If you did not request this, you can ignore this email.</p>`,
+        html: resetEmailHtml(user.name, resetUrl),
         text: `Reset your AgriSaaS password: ${resetUrl}`,
       });
     }

@@ -208,6 +208,9 @@ function getRoutePermission(pathname: string): PermissionKey | null {
   if (pathname.startsWith("/analytics")) {
     return "canViewAnalytics";
   }
+  if (pathname.startsWith("/profitability")) {
+    return "canViewFarms";
+  }
   if (pathname.startsWith("/farms")) {
     return "canViewFarms";
   }

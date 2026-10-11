@@ -45,6 +45,8 @@ export async function POST(request: Request) {
       status?: string;
       totalArea?: number;
       soilType?: string;
+      latitude?: number;
+      longitude?: number;
     };
 
     const name = body.name?.trim();
@@ -55,12 +57,26 @@ export async function POST(request: Request) {
       typeof body.totalArea === "number" && Number.isFinite(body.totalArea) && body.totalArea > 0
         ? body.totalArea
         : undefined;
+    const hasCoordinates =
+      typeof body.latitude === "number" && Number.isFinite(body.latitude) && Math.abs(body.latitude) <= 90 &&
+      typeof body.longitude === "number" && Number.isFinite(body.longitude) && Math.abs(body.longitude) <= 180;
 
     if (!name || !region) {
       return NextResponse.json(
         { error: "Farm name and region are required." },
         { status: 400 }
       );
+    }
+
+    const organization = await prisma.organization.findUnique({
+      where: { id: session.user.organizationId },
+      select: { maxFarms: true, _count: { select: { farms: { where: { status: { not: "archived" } } } } } },
+    });
+    if (!organization) {
+      return NextResponse.json({ error: "Organization not found." }, { status: 404 });
+    }
+    if (organization._count.farms >= organization.maxFarms) {
+      return NextResponse.json({ error: `Your plan allows up to ${organization.maxFarms} active farms. Archive a farm or upgrade your plan to add another.` }, { status: 403 });
     }
 
     const farm = await prisma.farm.create({
@@ -70,6 +86,7 @@ export async function POST(request: Request) {
         status,
         totalArea,
         soilType,
+        gpsCoordinates: hasCoordinates ? { lat: body.latitude!, lng: body.longitude! } : undefined,
         organizationId: session.user.organizationId,
         ownerId: session.user.id,
       },

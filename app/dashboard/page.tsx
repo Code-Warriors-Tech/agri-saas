@@ -56,6 +56,10 @@ type DashboardData = {
     humidity: number;
     windSpeed: number;
     location: string;
+    observedAt?: string;
+    locationAccuracy?: "gps" | "region";
+    advice?: string;
+    adviceSource?: "ai" | "rules";
   } | null;
   cropStatus: {
     id: string;
@@ -143,10 +147,25 @@ export default function DashboardPage() {
     }
 
     setMounted(true);
+    const refreshLiveWeather = () => {
+      fetch("/api/weather/live")
+        .then((res) => (res.ok ? res.json() : null))
+        .then((payload: { weather?: DashboardData["weather"] } | null) => {
+          const weather = payload?.weather;
+          if (weather) setData((current) => ({ ...current, weather }));
+        })
+        .catch(() => undefined);
+    };
     fetch("/api/dashboard")
       .then((res) => (res.ok ? res.json() : emptyDashboard))
-      .then((payload) => setData({ ...emptyDashboard, ...payload }))
+      .then((payload) => {
+        setData({ ...emptyDashboard, ...payload });
+        refreshLiveWeather();
+      })
       .finally(() => setLoading(false));
+
+    const refreshTimer = window.setInterval(refreshLiveWeather, 5 * 60 * 1000);
+    return () => window.clearInterval(refreshTimer);
   }, [user?.role]);
 
   if (user?.role === "SUPER_ADMIN") {
@@ -396,6 +415,13 @@ export default function DashboardPage() {
                   <span className="detail-value">{data.weather.windSpeed} km/h</span>
                 </div>
               </div>
+              {data.weather.advice ? (
+                <p className="form-hint">
+                  <strong>{data.weather.adviceSource === "ai" ? "AI farm advice:" : "Farm advice:"}</strong> {data.weather.advice}
+                  {data.weather.locationAccuracy === "region" ? " Location is approximate; add farm GPS coordinates for precision." : ""}
+                </p>
+              ) : null}
+              {data.weather.observedAt ? <p className="form-hint">Live reading: {new Date(data.weather.observedAt).toLocaleString("en-NG")}. Refreshes every 5 minutes.</p> : null}
             </div>
           ) : (
             <p className="form-hint">{t("dashboard.empty.noWeather")}</p>

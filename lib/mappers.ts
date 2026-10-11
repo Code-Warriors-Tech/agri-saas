@@ -96,8 +96,15 @@ export function mapInventoryRow(item: Inventory & { farm?: Pick<Farm, "name"> | 
       : "OK";
 
   return {
+    id: item.id,
     name: item.name,
     type: item.type,
+    category: item.category ?? "general",
+    farmId: item.farmId,
+    farm: item.farm?.name ?? "—",
+    unit: item.unit,
+    quantityValue: item.quantity,
+    unitPrice: item.unitPrice,
     quantity: `${item.quantity.toLocaleString("en-NG")} ${item.unit}`,
     reorder: item.minQuantity != null ? `${item.minQuantity} ${item.unit}` : "—",
     location: item.storageLocation ?? item.farm?.name ?? "—",

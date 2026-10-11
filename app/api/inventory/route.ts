@@ -54,6 +54,8 @@ export async function POST(request: Request) {
       quantity?: number;
       unit?: string;
       minQuantity?: number;
+      unitPrice?: number;
+      category?: string;
       storageLocation?: string;
     };
 
@@ -87,6 +89,10 @@ export async function POST(request: Request) {
       body.minQuantity != null && !Number.isNaN(body.minQuantity) && body.minQuantity >= 0
         ? body.minQuantity
         : null;
+    const unitPrice =
+      body.unitPrice != null && !Number.isNaN(body.unitPrice) && body.unitPrice >= 0
+        ? body.unitPrice
+        : null;
 
     const item = await prisma.inventory.create({
       data: {
@@ -96,9 +102,33 @@ export async function POST(request: Request) {
         quantity,
         unit,
         minQuantity,
+        unitPrice,
+        category: body.category?.trim() || null,
         storageLocation: body.storageLocation?.trim() || null,
       },
       include: { farm: { select: { name: true } } },
+    });
+
+    await prisma.inventoryLog.create({
+      data: {
+        inventoryId: item.id,
+        userId: auth.user!.id,
+        type: "opening_balance",
+        quantity,
+        unit,
+        reference: "Opening stock recorded in AgriSaaS",
+      },
+    });
+
+    await prisma.inventoryLog.create({
+      data: {
+        inventoryId: item.id,
+        userId: auth.user!.id,
+        type: "opening_balance",
+        quantity,
+        unit,
+        reference: "Opening stock recorded in AgriSaaS",
+      },
     });
 
     if (minQuantity != null && quantity <= minQuantity) {

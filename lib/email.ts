@@ -213,18 +213,31 @@ export async function sendRequiredEmail(input: SendEmailInput) {
 export function buildAppUrl(path: string, request?: Request) {
   const normalizedPath = normalizeActionUrl(path, "/");
 
+  // Email links must point to the public application URL. Deployment request
+  // hosts can be internal (or a preview hostname), so do not prefer them over
+  // the explicitly configured public origin.
+  const configured = process.env.APP_URL?.trim() || process.env.NEXTAUTH_URL?.trim();
+  if (configured) {
+    try {
+      return new URL(normalizedPath, configured).toString();
+    } catch {
+      console.warn("[email] Ignoring invalid APP_URL/NEXTAUTH_URL while building email link.");
+    }
+  }
+
   if (request) {
     const host = request.headers.get("x-forwarded-host") ?? request.headers.get("host");
     const proto =
       request.headers.get("x-forwarded-proto") ?? new URL(request.url).protocol.replace(":", "");
     if (host) {
-      return `${proto}://${host}${normalizedPath}`;
+      try {
+        return new URL(normalizedPath, `${proto}://${host}`).toString();
+      } catch {
+        // Fall through to the request origin below.
+      }
     }
-  }
 
-  const configured = process.env.NEXTAUTH_URL?.trim();
-  if (configured) {
-    return `${configured.replace(/\/$/, "")}${normalizedPath}`;
+    return new URL(normalizedPath, request.url).toString();
   }
 
   return normalizedPath;

@@ -3,14 +3,14 @@ import { isSuperAdmin } from "./super-admin";
 
 export function farmWhereForUser(user: ScopedUser) {
   if (isSuperAdmin(user.role)) {
-    return {};
+    return { status: { not: "archived" } };
   }
 
   if (user.organizationId) {
-    return { organizationId: user.organizationId };
+    return { organizationId: user.organizationId, status: { not: "archived" } };
   }
 
-  return { ownerId: user.id };
+  return { ownerId: user.id, status: { not: "archived" } };
 }
 
 export async function farmIdsForUser(

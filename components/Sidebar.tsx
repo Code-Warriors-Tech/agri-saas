@@ -19,6 +19,7 @@ import {
   FiBell,
   FiTool,
   FiDollarSign,
+  FiTrendingUp,
   FiSidebar,
   FiShield,
 } from "react-icons/fi";
@@ -38,9 +39,11 @@ const navItems = [
   { labelKey: "tasks", descKey: "nav.tasksDesc", href: "/tasks", icon: FiCheckSquare, permission: "canViewTasks" as const },
   { labelKey: "inventory", descKey: "nav.inventoryDesc", href: "/inventory", icon: FiPackage, permission: "canViewInventory" as const },
   { labelKey: "equipment", descKey: "nav.equipmentDesc", href: "/equipment", icon: FiTool, permission: "canViewInventory" as const },
+  { labelKey: "Operations", descKey: "Track plots, logs, and field work", href: "/operations", icon: FiActivity, permission: undefined },
   { labelKey: "analytics", descKey: "nav.analyticsDesc", href: "/analytics", icon: FiBarChart2, permission: "canViewAnalytics" as const },
   { labelKey: "team", descKey: "nav.teamDesc", href: "/team", icon: FiUsers, permission: "canManageUsers" as const },
   { labelKey: "subscription", descKey: "nav.subscriptionDesc", href: "/subscription", icon: FiDollarSign, permission: "canManageSubscription" as const },
+  { labelKey: "Profitability", descKey: "Compare recorded income and costs", href: "/profitability", icon: FiTrendingUp, permission: "canViewFarms" as const },
   { labelKey: "settings", descKey: "nav.settingsDesc", href: "/settings", icon: FiSettings, permission: undefined },
 ];
 

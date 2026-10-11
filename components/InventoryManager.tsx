@@ -38,6 +38,8 @@ type InventoryForm = {
   unit: string;
   minQuantity: string;
   storageLocation: string;
+  unitPrice: string;
+  category: string;
 };
 
 const initialForm: InventoryForm = {
@@ -48,6 +50,8 @@ const initialForm: InventoryForm = {
   unit: "kg",
   minQuantity: "",
   storageLocation: "",
+  unitPrice: "",
+  category: "crop_input",
 };
 
 function formatInventoryType(type: string) {
@@ -112,6 +116,8 @@ export function InventoryManager() {
           quantity,
           unit: form.unit.trim() || "kg",
           minQuantity,
+          unitPrice: form.unitPrice ? Number.parseFloat(form.unitPrice) : undefined,
+          category: form.category,
           storageLocation: form.storageLocation.trim() || undefined,
         }),
       });
@@ -207,6 +213,19 @@ export function InventoryManager() {
                 onChange={(e) => setForm({ ...form, unit: e.target.value })}
                 placeholder="kg"
               />
+            </label>
+            <label>
+              Used for
+              <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+                <option value="crop_input">Crop production</option>
+                <option value="livestock_feed">Livestock feed</option>
+                <option value="livestock_health">Livestock health</option>
+                <option value="general">General farm use</option>
+              </select>
+            </label>
+            <label>
+              Cost per unit (₦)
+              <input type="number" min={0} step="any" value={form.unitPrice} onChange={(e) => setForm({ ...form, unitPrice: e.target.value })} placeholder={t("common.optional")} />
             </label>
             <label>
               {t("inventory.form.reorderAt")}

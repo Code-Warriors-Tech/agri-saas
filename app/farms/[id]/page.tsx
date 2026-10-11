@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { LivestockManager } from "../../../components/LivestockManager";
 import { ReadOnlyBanner } from "../../../components/ReadOnlyBanner";
 import { Button } from "../../../components/Button";
 import { useLanguage } from "../../../components/LanguageSelector";
 import { usePermissions } from "../../../hooks/usePermissions";
+import { useAuth } from "../../../components/AuthProvider";
 import type { CropListItem, FarmListItem } from "../../../lib/types";
 
 function isEmpty(value: string | undefined) {
@@ -23,15 +25,19 @@ function parseArea(value: string | undefined) {
 export default function FarmDetailsPage() {
   const { t } = useLanguage();
   const params = useParams();
+  const router = useRouter();
   const id = typeof params.id === "string" ? params.id : "";
   const { can } = usePermissions();
+  const { user } = useAuth();
   const canEdit = can("canManageFarms");
+  const canDelete = user?.role === "ADMIN" || user?.role === "SUPER_ADMIN";
   const [farm, setFarm] = useState<FarmListItem | null>(null);
   const [crops, setCrops] = useState<CropListItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ totalArea: "", soilType: "" });
@@ -93,6 +99,23 @@ export default function FarmDetailsPage() {
     }
   }
 
+  async function handleDelete() {
+    if (!window.confirm(`Remove ${farm?.name}? This will permanently remove the farm and its linked operational records.`)) {
+      return;
+    }
+    setDeleting(true);
+    setError("");
+    try {
+      const response = await fetch(`/api/farms/${id}`, { method: "DELETE" });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Unable to remove this farm.");
+      router.replace("/farms");
+    } catch (caughtError) {
+      setError(caughtError instanceof Error ? caughtError.message : "Unable to remove this farm.");
+      setDeleting(false);
+    }
+  }
+
   if (loading) {
     return <p className="form-hint">{t("farms.detail.loading")}</p>;
   }
@@ -125,14 +148,24 @@ export default function FarmDetailsPage() {
 
       <section className="section">
         <div className="section-header">
+          <div><h2>Farm operations</h2><p>Manage plots, weather entries, stock movements, and field work for this farm.</p></div>
+          <Link className="widget-link" href={`/operations?farmId=${id}`}>Open operations workspace</Link>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-header">
           <div>
             <h2>{t("farms.detail.overview")}</h2>
           </div>
-          {canEdit ? (
-            <Button variant="primary" type="button" onClick={() => setEditing((value) => !value)}>
-              {editing ? t("farms.detail.cancelEdit") : t("farms.detail.editDetails")}
-            </Button>
-          ) : null}
+          <div className="table-actions">
+            {canEdit ? (
+              <Button variant="primary" type="button" onClick={() => setEditing((value) => !value)}>
+                {editing ? t("farms.detail.cancelEdit") : t("farms.detail.editDetails")}
+              </Button>
+            ) : null}
+            {canDelete ? <Button variant="table" type="button" disabled={deleting} onClick={handleDelete}>{deleting ? "Removing…" : "Remove farm"}</Button> : null}
+          </div>
         </div>
 
         {editing && canEdit ? (
@@ -184,6 +217,7 @@ export default function FarmDetailsPage() {
           </div>
         )}
         {message ? <p className="form-success">{message}</p> : null}
+        {error && !editing ? <p className="form-error">{error}</p> : null}
       </section>
 
       <section className="section">

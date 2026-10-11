@@ -13,6 +13,8 @@ type FarmForm = {
   totalArea: string;
   soilType: string;
   status: string;
+  latitude: string;
+  longitude: string;
 };
 
 const initialForm: FarmForm = {
@@ -21,6 +23,8 @@ const initialForm: FarmForm = {
   totalArea: "",
   soilType: "",
   status: "active",
+  latitude: "",
+  longitude: "",
 };
 
 export function FarmManager() {
@@ -59,6 +63,8 @@ export function FarmManager() {
           totalArea: form.totalArea ? Number(form.totalArea) : undefined,
           soilType: form.soilType || undefined,
           status: form.status,
+          latitude: form.latitude ? Number(form.latitude) : undefined,
+          longitude: form.longitude ? Number(form.longitude) : undefined,
         }),
       });
 
@@ -130,6 +136,14 @@ export function FarmManager() {
                 <option value="active">{t("common.active")}</option>
                 <option value="inactive">{t("common.inactive")}</option>
               </select>
+            </label>
+            <label>
+              Latitude (for precise live weather)
+              <input type="number" step="any" min="-90" max="90" value={form.latitude} onChange={(e) => setForm({ ...form, latitude: e.target.value })} placeholder="e.g. 10.5105" />
+            </label>
+            <label>
+              Longitude (for precise live weather)
+              <input type="number" step="any" min="-180" max="180" value={form.longitude} onChange={(e) => setForm({ ...form, longitude: e.target.value })} placeholder="e.g. 7.4165" />
             </label>
           </div>
           {error ? <p className="form-error">{error}</p> : null}

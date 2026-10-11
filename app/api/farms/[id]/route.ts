@@ -101,6 +101,13 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
       return auth.error;
     }
 
+    if (auth.user!.role !== "ADMIN" && auth.user!.role !== "SUPER_ADMIN") {
+      return NextResponse.json(
+        { error: "Only an Administrator can remove a farm." },
+        { status: 403 },
+      );
+    }
+
     const existingFarm = await prisma.farm.findFirst({
       where: { id: params.id, ...farmWhereForUser(auth.user!) },
     });
@@ -109,8 +116,12 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
       return NextResponse.json({ error: "Farm not found." }, { status: 404 });
     }
 
-    await prisma.farm.delete({ where: { id: params.id } });
-    return NextResponse.json({ message: "Farm deleted successfully." });
+    // Retain financial and operational evidence needed to demonstrate farm improvement.
+    await prisma.$transaction([
+      prisma.farm.update({ where: { id: params.id }, data: { status: "archived" } }),
+      prisma.activityLog.create({ data: { userId: auth.user!.id, action: "archive", resource: "farm", resourceId: params.id, details: { name: existingFarm.name } } }),
+    ]);
+    return NextResponse.json({ message: "Farm archived successfully. Its history has been retained." });
   } catch (error) {
     console.error("[farms DELETE]", error);
     return NextResponse.json({ error: "Unable to delete farm." }, { status: 500 });
