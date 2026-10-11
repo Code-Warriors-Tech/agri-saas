@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuth } from "../../../lib/api-auth";
-import { isPreferenceNotification } from "../../../lib/notification-preferences";
-import { prisma } from "../../../lib/prisma";
+import { listNotificationsForUser } from "../../../lib/notifications-list";
 
 export async function GET(request: Request) {
   try {
@@ -13,16 +12,12 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const unreadOnly = searchParams.get("unreadOnly") === "true";
 
-    const rows = await prisma.notification.findMany({
-      where: {
-        userId: auth.user!.id,
-        ...(unreadOnly ? { read: false } : {}),
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const { notifications, unreadCount } = await listNotificationsForUser(auth.user!.id);
 
-    const notifications = rows.filter((row) => !isPreferenceNotification(row.metadata));
-    const unreadCount = notifications.filter((row) => !row.read).length;
+    if (unreadOnly) {
+      const unread = notifications.filter((row) => !row.read);
+      return NextResponse.json({ notifications: unread, unreadCount });
+    }
 
     return NextResponse.json({ notifications, unreadCount });
   } catch {

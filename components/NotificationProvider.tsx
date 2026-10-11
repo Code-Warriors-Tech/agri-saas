@@ -76,24 +76,31 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!isReady) {
-      return;
-    }
-
-    void refresh();
-  }, [isReady, refresh]);
-
-  useEffect(() => {
     if (!isReady || !isAuthenticated) {
       return;
     }
 
-    const interval = window.setInterval(() => {
-      void refresh();
-    }, 45000);
+    const source = new EventSource("/api/notifications/stream");
+    source.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data) as {
+          notifications?: InAppNotification[];
+          unreadCount?: number;
+        };
+        setNotifications((data.notifications ?? []).map(mapNotification));
+        setUnreadCount(data.unreadCount ?? 0);
+        setLoading(false);
+      } catch {
+        // Ignore malformed frames; the next push sends a fresh snapshot.
+      }
+    };
+    source.onerror = () => {
+      // EventSource reconnects on its own (server hints retry: 5000).
+      setLoading(false);
+    };
 
-    return () => window.clearInterval(interval);
-  }, [isAuthenticated, isReady, refresh]);
+    return () => source.close();
+  }, [isReady, isAuthenticated]);
 
   const markAsRead = useCallback(
     async (id: string) => {
