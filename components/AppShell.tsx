@@ -16,6 +16,7 @@ import { Sidebar } from "./Sidebar";
 import { SuspendedOrgBanner } from "./SuspendedOrgBanner";
 
 const publicRoutes = [
+  "/",
   "/login",
   "/signup",
   "/forgot-password",
