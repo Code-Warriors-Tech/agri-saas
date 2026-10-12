@@ -5,13 +5,10 @@ const withPWA = withPWAInit({
   disable: process.env.NODE_ENV === "development",
   register: false,
   skipWaiting: true,
-  fallbacks: {
-    document: "/offline",
-  },
   workboxOptions: {
     disableDevLogs: true,
-    navigateFallback: "/offline",
-    navigateFallbackDenylist: [/^\/api\//, /^\/_next\//],
+    clientsClaim: true,
+    cleanupOutdatedCaches: true,
     runtimeCaching: [
       {
         urlPattern: /^https:\/\/fonts\.(?:googleapis|gstatic)\.com\/.*/i,
