@@ -28,6 +28,8 @@ export interface AuthUser {
   id?: string;
   role?: AppRole;
   organizationId?: string | null;
+  mfaEnabled?: boolean;
+  mfaSetupRequired?: boolean;
   organization?: {
     id: string;
     name: string;
@@ -41,7 +43,7 @@ type AuthContextValue = {
   user: AuthUser | null;
   isReady: boolean;
   isAuthenticated: boolean;
-  login: (input: { email: string; password: string }) => Promise<void>;
+  login: (input: { email: string; password: string; totpCode?: string }) => Promise<void>;
   signup: (input: {
     name: string;
     organizationName?: string;
@@ -76,6 +78,8 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
         id: session.user.id,
         role: session.user.role,
         organizationId: session.user.organizationId,
+        mfaEnabled: session.user.mfaEnabled,
+        mfaSetupRequired: session.user.mfaSetupRequired,
         organization: session.user.organization ?? null,
       });
     } else if (status === "unauthenticated") {
@@ -91,8 +95,21 @@ export function AuthContextProvider({ children }: { children: ReactNode }) {
       user,
       isReady,
       isAuthenticated: !!user,
-      login: async ({ email, password }: { email: string; password: string }) => {
-        const result = await signIn("credentials", { email, password, redirect: false });
+      login: async ({
+        email,
+        password,
+        totpCode,
+      }: {
+        email: string;
+        password: string;
+        totpCode?: string;
+      }) => {
+        const result = await signIn("credentials", {
+          email,
+          password,
+          ...(totpCode ? { totpCode } : {}),
+          redirect: false,
+        });
         if (result?.error) {
           throw new Error(mapLoginError(result.error));
         }

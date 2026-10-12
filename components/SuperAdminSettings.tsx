@@ -5,6 +5,7 @@ import { type FormEvent, useState } from "react";
 import { FiShield, FiExternalLink } from "react-icons/fi";
 import { useAuth } from "./AuthProvider";
 import { Button } from "./Button";
+import { MfaSettings } from "./MfaSettings";
 import { useLanguage } from "./LanguageSelector";
 import { getRoleLabel, getRoleSummary } from "../lib/i18n";
 
@@ -117,6 +118,13 @@ export function SuperAdminSettings() {
       <section className="section">
         <h2>{t("settings.superAdmin.securityTitle")}</h2>
         <p className="form-hint">{t("settings.superAdmin.securityHint")}</p>
+
+        <div className="super-admin-mfa">
+          <h3>{t("settings.mfa.title")}</h3>
+          <p className="form-hint">{t("settings.mfa.hint")}</p>
+          <MfaSettings />
+        </div>
+
         <form className="super-admin-password-form" onSubmit={handlePasswordSubmit}>
           <label>
             {t("settings.superAdmin.currentPassword")}

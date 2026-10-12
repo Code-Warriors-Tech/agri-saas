@@ -14,6 +14,7 @@ export type AuthUser = {
   image?: string | null;
   role: UserRole;
   organizationId: string | null;
+  mfaEnabled: boolean;
   organization?: {
     id: string;
     name: string;
@@ -44,6 +45,7 @@ async function loadUserFromDatabase(userId: string): Promise<AuthUser | null> {
     image: user.image,
     role: user.role,
     organizationId: user.organizationId,
+    mfaEnabled: user.mfaEnabled,
     organization: user.organization,
   };
 }
@@ -57,7 +59,10 @@ async function getSessionUser() {
   return loadUserFromDatabase(session.user.id);
 }
 
-export async function requireAuth() {
+export const MFA_ENROLLMENT_REQUIRED_MESSAGE =
+  "Multi-factor authentication is required for super admin accounts. Set it up in Settings before continuing.";
+
+export async function requireAuth(options?: { allowWithoutMfa?: boolean }) {
   const user = await getSessionUser();
   if (!user) {
     return {
@@ -75,6 +80,14 @@ export async function requireAuth() {
     return {
       user: null,
       error: NextResponse.json({ error: organizationSuspendedMessage() }, { status: 403 }),
+    };
+  }
+
+  // Super admins must enroll in MFA before using anything beyond the enrollment endpoints.
+  if (!options?.allowWithoutMfa && isSuperAdmin(user.role) && !user.mfaEnabled) {
+    return {
+      user: null,
+      error: NextResponse.json({ error: MFA_ENROLLMENT_REQUIRED_MESSAGE }, { status: 403 }),
     };
   }
 
@@ -107,6 +120,27 @@ export async function requireSuperAdmin() {
   }
 
   if (auth.user!.role !== "SUPER_ADMIN") {
+    return {
+      user: auth.user,
+      error: NextResponse.json(
+        { error: "Super admin access is required." },
+        { status: 403 },
+      ),
+    };
+  }
+
+  return { user: auth.user, error: null };
+}
+
+// MFA enrollment endpoints must stay reachable for super admins who have not
+// enrolled yet — every other endpoint is gated by the enrollment check above.
+export async function requireSuperAdminForMfa() {
+  const auth = await requireAuth({ allowWithoutMfa: true });
+  if (auth.error) {
+    return auth;
+  }
+
+  if (!isSuperAdmin(auth.user!.role)) {
     return {
       user: auth.user,
       error: NextResponse.json(

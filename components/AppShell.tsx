@@ -57,8 +57,22 @@ function AppShellContent({ children }: { children: ReactNode }) {
 
     if (isAuthenticated && isPublicRoute && pathname !== "/offline") {
       router.replace(getDefaultRouteForRole(user?.role));
+      return;
     }
-  }, [isAuthenticated, isPublicRoute, isReady, pathname, router, user?.role]);
+
+    // Super admins who haven't enrolled in MFA are kept on Settings until they do.
+    if (isAuthenticated && user?.mfaSetupRequired && pathname !== "/settings") {
+      router.replace("/settings");
+    }
+  }, [
+    isAuthenticated,
+    isPublicRoute,
+    isReady,
+    pathname,
+    router,
+    user?.mfaSetupRequired,
+    user?.role,
+  ]);
 
   if (!isReady || (!isAuthenticated && !isPublicRoute)) {
     return (

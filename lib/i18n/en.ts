@@ -8,6 +8,7 @@ export const enMessages = {
   tasks: "Tasks",
   inventory: "Inventory",
   equipment: "Equipment",
+  marketplace: "Marketplace",
   analytics: "Analytics",
   team: "Team",
   subscription: "Subscription",
@@ -30,6 +31,7 @@ export const enMessages = {
   "nav.tasksDesc": "Task management",
   "nav.inventoryDesc": "Resources",
   "nav.equipmentDesc": "Machinery",
+  "nav.marketplaceDesc": "Buy & sell farm goods",
   "nav.analyticsDesc": "Reports",
   "nav.teamDesc": "Workforce",
   "nav.subscriptionDesc": "Billing",
@@ -112,6 +114,12 @@ export const enMessages = {
   "auth.login.orEmail": "or sign in with email",
   "auth.login.validationRequired": "Enter your email and password.",
   "auth.login.errorSignIn": "Unable to sign in.",
+  "auth.login.mfaTitle": "Two-factor verification",
+  "auth.login.mfaSubtitle": "Enter the six-digit code from your authenticator app to finish signing in.",
+  "auth.login.mfaCodeLabel": "Authenticator code",
+  "auth.login.mfaVerify": "Verify & sign in",
+  "auth.login.mfaBack": "Use a different account",
+  "auth.login.mfaInvalidFormat": "Enter the six-digit code from your authenticator app.",
 
   // Auth signup
   "auth.signup.title": "Create your account",
@@ -186,6 +194,24 @@ export const enMessages = {
   "equipment.description": "Register and monitor tractors, irrigation kits, and harvest machinery per farm.",
   "equipment.descriptionViewOnly":
     "View equipment across your farms. Contact a farm manager or administrator to register machinery.",
+  "marketplace.title": "Marketplace",
+  "marketplace.description":
+    "Buy inputs and equipment, sell your harvest — farm trade connected to your dashboard.",
+  "marketplace.previewNote":
+    "Marketplace is in preview. These sample listings show how trading will work — real listings arrive with the full release.",
+  "marketplace.searchLabel": "Search listings",
+  "marketplace.searchPlaceholder": "Search listings…",
+  "marketplace.filterLabel": "Filter by category",
+  "marketplace.category.all": "All",
+  "marketplace.category.produce": "Produce",
+  "marketplace.category.inputs": "Inputs",
+  "marketplace.category.equipment": "Equipment",
+  "marketplace.card.listedBy": "Listed by",
+  "marketplace.empty.title": "No listings match",
+  "marketplace.empty.hint": "Try a different keyword or browse another category.",
+  "marketplace.sell.title": "Sell on the marketplace",
+  "marketplace.sell.hint":
+    "Listing your harvest or surplus stock opens with the full release — your farm records will pre-fill the listing for you.",
   "team.title": "Team & workforce",
   "team.description":
     "Invite workers, assign roles, and control who can manage farms, tasks, inventory, and analytics.",
@@ -217,6 +243,37 @@ export const enMessages = {
     "Tenant farm settings, billing, and team invites are managed by organization administrators — not from this account.",
   "settings.superAdmin.securityTitle": "Security",
   "settings.superAdmin.securityHint": "Update the password used to sign in to the platform operator account.",
+
+  // Multi-factor authentication (super admin)
+  "settings.mfa.title": "Multi-factor authentication",
+  "settings.mfa.hint":
+    "Adds a second factor at sign-in: a time-based six-digit code from an authenticator app such as Google Authenticator or Authy.",
+  "settings.mfa.requiredNotice":
+    "Multi-factor authentication is required for super admin accounts. Set it up below to unlock the rest of the platform.",
+  "settings.mfa.enforced": "Required for super admin",
+  "settings.mfa.enabled": "Enabled",
+  "settings.mfa.disabled": "Not set up",
+  "settings.mfa.start": "Set up authenticator",
+  "settings.mfa.step1": "1. Scan the QR code with your authenticator app.",
+  "settings.mfa.step2": "2. Enter the six-digit code the app shows to confirm it's working.",
+  "settings.mfa.secretLabel": "Can't scan? Enter this key manually:",
+  "settings.mfa.copySecret": "Copy setup key",
+  "settings.mfa.secretCopied": "Setup key copied to clipboard.",
+  "settings.mfa.copyFailed": "Couldn't copy the key — select it and copy manually.",
+  "settings.mfa.qrAlt": "QR code to scan with your authenticator app",
+  "settings.mfa.codeLabel": "Authenticator code",
+  "settings.mfa.confirm": "Confirm & enable",
+  "settings.mfa.regenerate": "New key",
+  "settings.mfa.regenerateTitle": "Generate a new key (the old one stops working)",
+  "settings.mfa.invalidCode": "Enter the six-digit code from your authenticator app.",
+  "settings.mfa.enabledMessage": "Multi-factor authentication is enabled. You'll be asked for a code at sign-in.",
+  "settings.mfa.disableTitle": "Reset authenticator",
+  "settings.mfa.disableHint":
+    "Removing the authenticator immediately starts setup again — super admin accounts must keep MFA enabled.",
+  "settings.mfa.passwordLabel": "Current password",
+  "settings.mfa.disable": "Remove authenticator",
+  "settings.mfa.disableValidation": "Enter your password and the six-digit code from your authenticator app.",
+  "settings.mfa.disabledMessage": "Authenticator removed. Set it up again to unlock the platform.",
   "settings.superAdmin.name": "Name",
   "settings.superAdmin.email": "Email",
   "settings.superAdmin.role": "Role",
@@ -929,6 +986,13 @@ export const enMessages = {
   "landing.pricing.popular": "Most popular",
   "landing.footer.tagline": "Farm operations platform for modern agribusiness.",
   "landing.footer.rights": "© {year} AgriSaaS. All rights reserved.",
+
+  // Landing marketplace section
+  "landing.nav.marketplace": "Marketplace",
+  "landing.marketplace.title": "A marketplace for farm trade",
+  "landing.marketplace.subtitle":
+    "Buy inputs and equipment, sell your harvest — connected directly to your farm dashboard.",
+  "landing.marketplace.cta": "Explore the marketplace",
 } as const;
 
 export type MessageKey = keyof typeof enMessages;

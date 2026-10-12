@@ -29,6 +29,7 @@ export const ROLE_PERMISSIONS = {
     canManagePlatform: true,
     canViewOnboarding: true,
     canUseChatAssistant: true,
+    canManageMarketplace: true,
     readOnly: false,
   },
   ADMIN: {
@@ -59,6 +60,7 @@ export const ROLE_PERMISSIONS = {
     canManagePlatform: false,
     canViewOnboarding: true,
     canUseChatAssistant: true,
+    canManageMarketplace: true,
     readOnly: false,
   },
   FARM_MANAGER: {
@@ -89,6 +91,7 @@ export const ROLE_PERMISSIONS = {
     canManagePlatform: false,
     canViewOnboarding: true,
     canUseChatAssistant: true,
+    canManageMarketplace: true,
     readOnly: false,
   },
   STAFF: {
@@ -119,6 +122,7 @@ export const ROLE_PERMISSIONS = {
     canManagePlatform: false,
     canViewOnboarding: false,
     canUseChatAssistant: false,
+    canManageMarketplace: true,
     readOnly: false,
   },
   VIEWER: {
@@ -149,6 +153,7 @@ export const ROLE_PERMISSIONS = {
     canManagePlatform: false,
     canViewOnboarding: false,
     canUseChatAssistant: false,
+    canManageMarketplace: false,
     readOnly: true,
   },
 } as const;
@@ -210,6 +215,9 @@ function getRoutePermission(pathname: string): PermissionKey | null {
   }
   if (pathname.startsWith("/profitability")) {
     return "canViewFarms";
+  }
+  if (pathname.startsWith("/marketplace")) {
+    return "canViewDashboard";
   }
   if (pathname.startsWith("/farms")) {
     return "canViewFarms";

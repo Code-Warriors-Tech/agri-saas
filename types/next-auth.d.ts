@@ -8,6 +8,8 @@ declare module "next-auth" {
       id: string;
       role: AppRole;
       organizationId: string | null;
+      mfaEnabled: boolean;
+      mfaSetupRequired: boolean;
       organization?: {
         id: string;
         name: string;
@@ -21,6 +23,7 @@ declare module "next-auth" {
   interface User extends DefaultUser {
     role: AppRole;
     organizationId: string | null;
+    mfaEnabled?: boolean;
     organization?: {
       id: string;
       name: string;
@@ -36,6 +39,8 @@ declare module "next-auth/jwt" {
     id: string;
     role: AppRole;
     organizationId: string | null;
+    mfaEnabled: boolean;
+    mfaSetupRequired: boolean;
     organization?: {
       id: string;
       name: string;

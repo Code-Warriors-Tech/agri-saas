@@ -9,7 +9,11 @@ import {
   FiDroplet,
   FiFeather,
   FiMapPin,
+  FiPackage,
+  FiShoppingBag,
+  FiTag,
   FiTrendingUp,
+  FiTruck,
 } from "react-icons/fi";
 import { BrandLogo } from "../components/BrandLogo";
 import { useLanguage } from "../components/LanguageSelector";
@@ -34,6 +38,13 @@ const STEPS = [
   { titleKey: "landing.how.step3.title", descKey: "landing.how.step3.desc" },
 ] as const;
 
+const LISTINGS = [
+  { icon: FiShoppingBag, name: "Fresh tomatoes", price: 4500, unit: "/ basket", location: "Kaduna" },
+  { icon: FiPackage, name: "White maize", price: 320, unit: "/ kg", location: "Ilorin" },
+  { icon: FiTag, name: "NPK fertilizer", price: 28000, unit: "/ bag", location: "Ibadan" },
+  { icon: FiTruck, name: "Irrigation pump", price: 95000, unit: "/ unit", location: "Jos" },
+] as const;
+
 const naira = new Intl.NumberFormat("en-NG", {
   style: "currency",
   currency: "NGN",
@@ -53,6 +64,7 @@ export default function LandingPage() {
         <div className="landing-nav-links">
           <a href="#features">{t("landing.nav.features")}</a>
           <a href="#how">{t("landing.nav.how")}</a>
+          <a href="#marketplace">{t("landing.nav.marketplace")}</a>
           <a href="#pricing">{t("landing.nav.pricing")}</a>
         </div>
         <div className="landing-nav-actions">
@@ -110,6 +122,35 @@ export default function LandingPage() {
                 <p>{t(step.descKey)}</p>
               </article>
             ))}
+          </div>
+        </section>
+
+        <section className="landing-section" id="marketplace">
+          <h2>{t("landing.marketplace.title")}</h2>
+          <p className="landing-section-subtitle">{t("landing.marketplace.subtitle")}</p>
+          <div className="landing-marketplace-grid">
+            {LISTINGS.map(({ icon: Icon, name, price, unit, location }) => (
+              <article key={name} className="landing-listing-card">
+                <span className="landing-listing-icon" aria-hidden="true">
+                  <Icon />
+                </span>
+                <h3>{name}</h3>
+                <p className="landing-listing-price">
+                  {naira.format(price)}
+                  <span className="landing-listing-unit">{unit}</span>
+                </p>
+                <p className="landing-listing-location">
+                  <FiMapPin aria-hidden="true" />
+                  {location}
+                </p>
+              </article>
+            ))}
+          </div>
+          <div className="landing-marketplace-cta">
+            <Link href="/marketplace" className="landing-btn landing-btn-primary">
+              {t("landing.marketplace.cta")}
+              <FiArrowRight aria-hidden="true" />
+            </Link>
           </div>
         </section>
 

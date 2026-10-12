@@ -52,6 +52,8 @@ model User {
   notificationPreferences Json?
   role            UserRole  @default(VIEWER)
   emailVerified   DateTime?
+  mfaSecret       String?   @db.Text // TOTP secret (base32); pending until mfaEnabled is set
+  mfaEnabled      Boolean   @default(false)
   organizationId  String?
   organization    Organization? @relation(fields: [organizationId], references: [id])
   createdAt       DateTime  @default(now())
@@ -71,6 +73,28 @@ model User {
   attendance      Attendance[]
   activityLogs    ActivityLog[]
   inventoryLogs   InventoryLog[]
+  marketplaceListings MarketplaceListing[] @relation("MarketplaceSeller")
+}
+
+model MarketplaceListing {
+  id             String   @id @default(cuid())
+  title          String
+  category       String
+  description    String?
+  price          Float
+  quantity       Float?
+  unit           String
+  location       String
+  status         String   @default("active")
+  organizationId String
+  sellerId       String
+  seller         User     @relation("MarketplaceSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, category])
+  @@index([organizationId])
+  @@index([sellerId])
 }
 
 // OAuth Account model (for Google, GitHub, etc.)

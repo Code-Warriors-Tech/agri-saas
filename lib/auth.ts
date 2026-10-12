@@ -11,7 +11,14 @@ import { prisma } from './prisma';
 import type { AppRole } from './roles';
 import { isOrganizationActive, organizationSuspendedMessage } from './organization-access';
 import { isSuperAdmin } from './super-admin';
-import { INCORRECT_CREDENTIALS_MESSAGE, EMAIL_NOT_VERIFIED_MESSAGE, toUserAuthError } from './auth-messages';
+import { checkTotpRateLimit, verifyTotp } from './mfa';
+import {
+  INCORRECT_CREDENTIALS_MESSAGE,
+  EMAIL_NOT_VERIFIED_MESSAGE,
+  MFA_REQUIRED_MESSAGE,
+  INVALID_TOTP_MESSAGE,
+  toUserAuthError,
+} from './auth-messages';
 
 import { getGoogleOAuthCredentials, hasGoogleOAuth } from './oauth-config';
 
@@ -33,10 +40,12 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: 'Email address', type: 'email' },
         password: { label: 'Password', type: 'password' },
+        totpCode: { label: 'Authenticator code', type: 'text' },
       },
       async authorize(credentials) {
         const email = credentials?.email?.trim().toLowerCase();
         const password = credentials?.password;
+        const totpCode = typeof credentials?.totpCode === 'string' ? credentials.totpCode : '';
 
         if (!email || !password) {
           throw new Error(INCORRECT_CREDENTIALS_MESSAGE);
@@ -72,6 +81,22 @@ export const authOptions: NextAuthOptions = {
             !isOrganizationActive(user.organization.status)
           ) {
             throw new Error(organizationSuspendedMessage());
+          }
+
+          if (user.mfaEnabled) {
+            if (!totpCode) {
+              // First factor succeeded — ask the client for the authenticator code.
+              throw new Error(MFA_REQUIRED_MESSAGE);
+            }
+
+            const totpLimit = checkTotpRateLimit(user.id);
+            if (!totpLimit.allowed) {
+              throw new Error(INCORRECT_CREDENTIALS_MESSAGE);
+            }
+
+            if (!(await verifyTotp(totpCode, user.mfaSecret ?? ''))) {
+              throw new Error(INVALID_TOTP_MESSAGE);
+            }
           }
 
           return {
@@ -119,6 +144,8 @@ export const authOptions: NextAuthOptions = {
         token.role = dbUser.role as AppRole;
         token.organizationId = dbUser.organizationId;
         token.organization = dbUser.organization;
+        token.mfaEnabled = dbUser.mfaEnabled;
+        token.mfaSetupRequired = isSuperAdmin(dbUser.role) && !dbUser.mfaEnabled;
       }
 
       return token;
@@ -133,6 +160,8 @@ export const authOptions: NextAuthOptions = {
         session.user.role = token.role as AppRole;
         session.user.organizationId = token.organizationId as string | null;
         session.user.organization = token.organization as typeof session.user.organization;
+        session.user.mfaEnabled = Boolean(token.mfaEnabled);
+        session.user.mfaSetupRequired = Boolean(token.mfaSetupRequired);
       }
       return session;
     },
@@ -167,6 +196,13 @@ export const authOptions: NextAuthOptions = {
               emailVerified: new Date(),
             },
           });
+
+          return true;
+        }
+
+        // Super admins must sign in with password + MFA — OAuth would bypass it.
+        if (isSuperAdmin(existingUser.role)) {
+          return false;
         }
 
         return true;

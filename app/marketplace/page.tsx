@@ -1,0 +1,35 @@
+"use client";
+
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FiMail, FiMapPin, FiPackage, FiPlus, FiSearch, FiShoppingBag, FiTag, FiTool, FiTrash2 } from "react-icons/fi";
+import { PageHeader } from "../../components/PageHeader";
+import { Button } from "../../components/Button";
+import { FormPanel } from "../../components/FormPanel";
+import { useAuth } from "../../components/AuthProvider";
+import { usePermissions } from "../../hooks/usePermissions";
+import { formatNaira } from "../../lib/format";
+import { readApiResponse, toUserFetchError } from "../../lib/api-response";
+
+type Category = "produce" | "inputs" | "equipment";
+type Listing = { id: string; title: string; category: Category; description: string | null; price: number; quantity: number | null; unit: string; location: string; seller: { id: string; name: string; email: string } };
+type ListingForm = { title: string; category: Category; price: string; quantity: string; unit: string; location: string; description: string };
+const initialForm: ListingForm = { title: "", category: "produce", price: "", quantity: "", unit: "kg", location: "", description: "" };
+const icons = { produce: FiShoppingBag, inputs: FiTag, equipment: FiTool };
+
+export default function MarketplacePage() {
+  const { user } = useAuth(); const { can } = usePermissions();
+  const [listings, setListings] = useState<Listing[]>([]); const [query, setQuery] = useState(""); const [category, setCategory] = useState<"all" | Category>("all");
+  const [form, setForm] = useState(initialForm); const [open, setOpen] = useState(false); const [loading, setLoading] = useState(true); const [saving, setSaving] = useState(false); const [error, setError] = useState("");
+  const canPublish = can("canManageMarketplace");
+  const load = useCallback(async () => { const data = await readApiResponse<{ listings: Listing[] }>(await fetch("/api/marketplace")); setListings(data.listings); }, []);
+  useEffect(() => { load().catch((e) => setError(toUserFetchError(e))).finally(() => setLoading(false)); }, [load]);
+  const visible = useMemo(() => { const needle = query.trim().toLowerCase(); return listings.filter((item) => (category === "all" || item.category === category) && (!needle || [item.title, item.location, item.seller.name, item.description ?? ""].some((value) => value.toLowerCase().includes(needle)))); }, [listings, query, category]);
+  async function publish(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setError(""); setSaving(true); try { await readApiResponse(await fetch("/api/marketplace", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, price: Number(form.price), quantity: form.quantity ? Number(form.quantity) : undefined }) })); setForm(initialForm); setOpen(false); await load(); } catch (e) { setError(toUserFetchError(e)); } finally { setSaving(false); } }
+  async function remove(id: string) { try { await readApiResponse(await fetch(`/api/marketplace/${id}`, { method: "DELETE" })); await load(); } catch (e) { setError(toUserFetchError(e)); } }
+  return <div className="page">
+    <PageHeader title="Marketplace" description="Buy and sell farm produce, inputs, and equipment with AgriSaaS members." actions={canPublish ? <Button variant="primary" type="button" onClick={() => setOpen(true)}><FiPlus /> Create listing</Button> : undefined} />
+    {error ? <p className="form-error">{error}</p> : null}
+    {open ? <FormPanel title="Create a listing" description="Signed-in buyers can contact you by email." onClose={() => setOpen(false)}><form className="farm-form" onSubmit={publish}><div className="form-grid"><label>Title<input required maxLength={120} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></label><label>Category<select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as Category })}><option value="produce">Produce</option><option value="inputs">Inputs</option><option value="equipment">Equipment</option></select></label><label>Price (₦)<input required type="number" min="0" step="0.01" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} /></label><label>Quantity (optional)<input type="number" min="0" step="0.01" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} /></label><label>Unit<input required value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="kg, bag, crate" /></label><label>Location<input required value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} /></label><label className="marketplace-description">Description<textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label></div><Button variant="primary" type="submit" disabled={saving}>{saving ? "Publishing…" : "Publish listing"}</Button></form></FormPanel> : null}
+    <section className="section marketplace-section"><div className="marketplace-toolbar"><div className="marketplace-search"><FiSearch /><input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search listings…" aria-label="Search listings" /></div><div className="marketplace-filters">{(["all", "produce", "inputs", "equipment"] as const).map((filter) => <button key={filter} type="button" className={`marketplace-chip${category === filter ? " active" : ""}`} onClick={() => setCategory(filter)}>{filter}</button>)}</div></div>{loading ? <p className="form-hint">Loading listings…</p> : visible.length === 0 ? <div className="marketplace-empty"><FiPackage /><h3>No listings match</h3><p>{listings.length ? "Try a different keyword or category." : "Be the first to publish a listing."}</p></div> : <div className="marketplace-grid">{visible.map((listing) => { const Icon = icons[listing.category]; const owner = listing.seller.id === user?.id; return <article key={listing.id} className="marketplace-card"><div className="marketplace-card-top"><span className="marketplace-card-icon"><Icon /></span><span className={`marketplace-card-badge ${listing.category}`}>{listing.category}</span></div><h3>{listing.title}</h3><p className="marketplace-card-price">{formatNaira(listing.price)}<span className="marketplace-card-unit">/ {listing.unit}</span></p>{listing.quantity !== null ? <p className="form-hint">Available: {listing.quantity} {listing.unit}</p> : null}{listing.description ? <p>{listing.description}</p> : null}<p className="marketplace-card-meta"><span><FiMapPin /> {listing.location}</span><span>Listed by {listing.seller.name}</span></p><div className="marketplace-card-actions"><a className="table-action" href={`mailto:${listing.seller.email}?subject=${encodeURIComponent(`Marketplace enquiry: ${listing.title}`)}`}><FiMail /> Contact seller</a>{owner ? <Button variant="table" type="button" onClick={() => remove(listing.id)}><FiTrash2 /> Remove</Button> : null}</div></article>; })}</div>}</section>
+  </div>;
+}

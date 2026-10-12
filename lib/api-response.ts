@@ -42,14 +42,21 @@ export async function parseJsonResponse<T>(response: Response): Promise<T> {
   }
 }
 
-export async function readApiResponse<T extends { error?: string }>(
+export async function readApiResponse<T>(
   response: Response,
   fallback = "Unable to complete your request. Please try again.",
 ): Promise<T> {
   const data = await parseJsonResponse<T>(response);
 
   if (!response.ok) {
-    throw new Error(data.error?.trim() || fallback);
+    const error =
+      typeof data === "object" &&
+      data !== null &&
+      "error" in data &&
+      typeof data.error === "string"
+        ? data.error.trim()
+        : "";
+    throw new Error(error || fallback);
   }
 
   return data;
