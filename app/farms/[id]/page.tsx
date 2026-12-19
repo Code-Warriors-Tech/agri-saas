@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useParams } from "next/navigation";
 import { useRouter } from "next/navigation";
 import { LivestockManager } from "../../../components/LivestockManager";
@@ -42,7 +42,7 @@ export default function FarmDetailsPage() {
   const [message, setMessage] = useState("");
   const [form, setForm] = useState({ totalArea: "", soilType: "" });
 
-  async function loadFarm() {
+  const loadFarm = useCallback(async () => {
     const [farmResponse, cropResponse] = await Promise.all([
       fetch(`/api/farms/${id}`),
       fetch(`/api/crops?farmId=${id}`),
@@ -61,12 +61,12 @@ export default function FarmDetailsPage() {
       totalArea: parseArea(farmData.farm.area),
       soilType: isEmpty(farmData.farm.soilType) ? "" : (farmData.farm.soilType ?? ""),
     });
-  }
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
     loadFarm().finally(() => setLoading(false));
-  }, [id]);
+  }, [id, loadFarm]);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

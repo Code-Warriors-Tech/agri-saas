@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { FiArrowLeft } from "react-icons/fi";
 import { useParams } from "next/navigation";
 import { usePermissions } from "../../../hooks/usePermissions";
@@ -61,7 +61,7 @@ export default function CropDetailsPage() {
     notes: "",
   });
 
-  async function loadCrop() {
+  const loadCrop = useCallback(async () => {
     const response = await fetch(`/api/crops/${id}`);
     const data = (await response.json()) as { crop?: CropListItem; error?: string };
     if (!data.crop) {
@@ -80,12 +80,12 @@ export default function CropDetailsPage() {
       area: parseArea(data.crop.area),
       notes: isEmpty(data.crop.nextAction) ? "" : data.crop.nextAction,
     });
-  }
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
     loadCrop().finally(() => setLoading(false));
-  }, [id]);
+  }, [id, loadCrop]);
 
   async function handleSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

@@ -488,7 +488,6 @@ export function CropRegistrar({ onRegistered }: CropRegistrarProps) {
                   className={`farm-chip-grid${fieldErrors.farmIds ? " has-error" : ""}`}
                   role="group"
                   aria-label={t("crops.form.selectFarmsAria")}
-                  aria-invalid={Boolean(fieldErrors.farmIds)}
                 >
                   {farms.map((farm) => {
                     const selected = form.farmIds.includes(farm.id);

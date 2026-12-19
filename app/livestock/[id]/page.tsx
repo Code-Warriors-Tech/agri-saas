@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "../../../components/Button";
 import { DataList } from "../../../components/DataList";
@@ -35,22 +35,20 @@ export default function LivestockDetailPage() {
   const [isRemoving, setIsRemoving] = useState(false);
   const [removeError, setRemoveError] = useState("");
 
-  function loadDetail() {
-    return fetch(`/api/livestock/${id}`)
-      .then((res) => res.json())
-      .then((data: { livestock?: LivestockDetail; error?: string }) => {
-        if (!data.livestock) {
-          setMissing(true);
-          return;
-        }
-        setLivestock(data.livestock);
-      });
-  }
+  const loadDetail = useCallback(async () => {
+    const response = await fetch(`/api/livestock/${id}`);
+    const data = (await response.json()) as { livestock?: LivestockDetail; error?: string };
+    if (!data.livestock) {
+      setMissing(true);
+      return;
+    }
+    setLivestock(data.livestock);
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
     loadDetail().finally(() => setLoading(false));
-  }, [id]);
+  }, [id, loadDetail]);
 
   async function handleAddRecord(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

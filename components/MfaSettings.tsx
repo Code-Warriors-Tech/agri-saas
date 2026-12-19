@@ -3,6 +3,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { FiCopy, FiRefreshCw, FiShield, FiShieldOff } from "react-icons/fi";
+import Image from "next/image";
 import { AuthAlert } from "./AuthAlert";
 import { Button } from "./Button";
 import { useLanguage } from "./LanguageSelector";
@@ -183,7 +184,7 @@ export function MfaSettings() {
         <form className="mfa-setup" onSubmit={handleEnable}>
           <div className="mfa-setup-steps">
             <div className="mfa-qr-block">
-              <img src={setup.qrDataUrl} alt={t("settings.mfa.qrAlt")} className="mfa-qr" width={220} height={220} />
+              <Image src={setup.qrDataUrl} alt={t("settings.mfa.qrAlt")} className="mfa-qr" width={220} height={220} />
             </div>
             <div className="mfa-setup-guide">
               <p>{t("settings.mfa.step1")}</p>
