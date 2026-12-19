@@ -30,6 +30,7 @@ export const ROLE_PERMISSIONS = {
     canViewOnboarding: true,
     canUseChatAssistant: true,
     canManageMarketplace: true,
+    canViewMarketplace: true,
     readOnly: false,
   },
   ADMIN: {
@@ -61,6 +62,7 @@ export const ROLE_PERMISSIONS = {
     canViewOnboarding: true,
     canUseChatAssistant: true,
     canManageMarketplace: true,
+    canViewMarketplace: true,
     readOnly: false,
   },
   FARM_MANAGER: {
@@ -92,6 +94,7 @@ export const ROLE_PERMISSIONS = {
     canViewOnboarding: true,
     canUseChatAssistant: true,
     canManageMarketplace: true,
+    canViewMarketplace: true,
     readOnly: false,
   },
   STAFF: {
@@ -123,6 +126,7 @@ export const ROLE_PERMISSIONS = {
     canViewOnboarding: false,
     canUseChatAssistant: false,
     canManageMarketplace: true,
+    canViewMarketplace: true,
     readOnly: false,
   },
   VIEWER: {
@@ -154,6 +158,7 @@ export const ROLE_PERMISSIONS = {
     canViewOnboarding: false,
     canUseChatAssistant: false,
     canManageMarketplace: false,
+    canViewMarketplace: true,
     readOnly: true,
   },
 } as const;
@@ -217,7 +222,7 @@ function getRoutePermission(pathname: string): PermissionKey | null {
     return "canViewFarms";
   }
   if (pathname.startsWith("/marketplace")) {
-    return "canViewDashboard";
+    return null;  // Public — no auth required, like Jumia
   }
   if (pathname.startsWith("/farms")) {
     return "canViewFarms";
