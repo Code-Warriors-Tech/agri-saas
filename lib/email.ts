@@ -37,7 +37,7 @@ function getSmtpConfig() {
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
 
-  if (!user || !pass || pass.startsWith("xkeysib-") || pass.startsWith("xsmtpsib-")) {
+  if (!user || !pass || pass.startsWith("xkeysib-")) {
     return null;
   }
 
