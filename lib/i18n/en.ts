@@ -760,9 +760,9 @@ export const enMessages = {
   "subscription.confirmFree": "Confirm Free plan",
   "subscription.success": "Subscription updated to {plan}.",
   "subscription.contactSupport": "contact support",
-  "subscription.plan.free": "Free",
-  "subscription.plan.pro": "Pro",
-  "subscription.plan.enterprise": "Enterprise",
+  "subscription.plan.free": "3 months free trial",
+  "subscription.plan.pro": "6 months pro",
+  "subscription.plan.enterprise": "1 year pro plan",
 
   "analytics.emptyStats": "Add farms, crops, and harvest logs to populate analytics.",
   "analytics.emptyCharts": "Charts appear when harvest and crop-cycle data is available.",
@@ -984,6 +984,9 @@ export const enMessages = {
   "landing.pricing.users": "{count} team members",
   "landing.pricing.cta": "Get started",
   "landing.pricing.popular": "Most popular",
+  "landing.pricing.perCycle": "/6 months",
+  "landing.pricing.months": "months",
+  "landing.pricing.trial": "3 months free trial",
   "landing.footer.tagline": "Farm operations platform for modern agribusiness.",
   "landing.footer.rights": "© {year} AgriSaaS. All rights reserved.",
 

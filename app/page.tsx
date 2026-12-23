@@ -160,6 +160,13 @@ export default function LandingPage() {
           <div className="landing-pricing-grid">
             {plans.map((plan) => {
               const featured = plan.id === "pro";
+              const billingCycle = plan.billingCycleDays === 180 ? "bi-annual" : "monthly";
+              const billingLabel = billingCycle === "bi-annual"
+                ? `${t("landing.pricing.perCycle")} (${plan.billingCycleDays / 30}${t("landing.pricing.months")})`
+                : `${t("landing.pricing.perMonth")}`;
+              const trialInfo = plan.trialPeriodDays > 0
+                ? <p>{t("landing.pricing.trial", { days: plan.trialPeriodDays })}</p>
+                : null;
               return (
                 <article
                   key={plan.id}
@@ -172,9 +179,10 @@ export default function LandingPage() {
                       ? t("landing.pricing.custom")
                       : naira.format(plan.amount)}
                     {plan.amount !== null && plan.amount > 0 && (
-                      <span className="landing-price-cycle">{t("landing.pricing.perMonth")}</span>
+                      <span className="landing-price-cycle">{billingLabel}</span>
                     )}
                   </p>
+                  {trialInfo}
                   <ul className="landing-price-list">
                     <li>
                       <FiCheck aria-hidden="true" />

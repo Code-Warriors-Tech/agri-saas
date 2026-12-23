@@ -1,5 +1,7 @@
 import { formatLivestockSpecies } from "./livestock";
 import { translate, type Locale } from "./i18n";
+import { format } from "date-fns";
+import { utcToZonedTime } from "date-fns-tz";
 
 type FarmRow = {
   name: string;
@@ -187,6 +189,98 @@ export function getAssistantReply(
 
   if (matchesTopic(normalized, "subscription", locale)) {
     return translate(locale, "assistant.replies.subscription");
+  }
+
+  // Generate actionable farm operation suggestions based on actual data
+  return generateFarmSuggestions(locale, farms, crops, livestock);
+}
+
+function generateFarmSuggestions(
+  locale: Locale,
+  farms: FarmRow[],
+  crops: CropRow[],
+  livestock: LivestockRow[],
+) {
+  const suggestions: string[] = [];
+
+  // Check for farms needing attention
+  const attentionFarms = farms.filter(
+    (farm) => farm.status.toLowerCase() !== "active" && farm.status.toLowerCase() !== "healthy",
+  );
+
+  if (attentionFarms.length > 0) {
+    const farmNames = attentionFarms.map((f) => f.name).join(", ");
+    suggestions.push(
+      translate(locale, "assistant.replies.farmsNeedAttention", {
+        summary: farmNames,
+      }),
+    );
+  }
+
+  // Crop-related suggestions
+  if (crops.length > 0) {
+    const cropNames = crops.map((c) => c.name).join(", ");
+    // Check if any crops are near harvest (simplified - no date data, just suggest monitoring)
+    suggestions.push(
+      translate(locale, "assistant.replies.cropsSummary", {
+        summary: cropNames,
+      }),
+    );
+  }
+
+  // Livestock health suggestions
+  if (livestock.length > 0) {
+    const needsCare = livestock.filter(
+      (item) => item.healthStatus === "CRITICAL" || item.healthStatus === "TREATMENT",
+    );
+    if (needsCare.length > 0) {
+      const summary = needsCare
+        .map(
+          (item) =>
+            `${item.label} (${formatLivestockSpecies(item.species)}, ${item.headCount}, ${item.farm.name})`,
+        )
+        .join("; ");
+      suggestions.push(
+        translate(locale, "assistant.replies.livestockNeedCare", {
+          count: needsCare.length,
+          summary,
+        }),
+      );
+    } else {
+      const summary = livestock
+        .map(
+          (item) =>
+            `${item.label} (${formatLivestockSpecies(item.species)}, ${item.headCount}, ${item.farm.name})`,
+        )
+        .join("; ");
+      suggestions.push(
+        translate(locale, "assistant.replies.livestockSummary", { summary }),
+      );
+    }
+  }
+
+  // Farm operations suggestions based on available data
+  if (farms.length > 0 && crops.length > 0) {
+    // Suggest crop rotation or planning based on existing crops
+    const cropCount = crops.length;
+    suggestions.push(
+      translate(locale, "assistant.replies.farmsList", {
+        count: farms.length,
+        summary: farms.map((f) => `${f.name} (${f.crops.length} crops)`).join("; "),
+      }),
+    );
+  }
+
+  // General subscription/plan suggestion
+  if (farms.length > 0) {
+    suggestions.push(
+      translate(locale, "assistant.replies.subscription"),
+    );
+  }
+
+  // Return a random suggestion or the first one if available
+  if (suggestions.length > 0) {
+    return suggestions[0];
   }
 
   return translate(locale, "assistant.replies.fallback");

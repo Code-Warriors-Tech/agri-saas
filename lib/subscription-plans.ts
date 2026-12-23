@@ -9,6 +9,7 @@ export type SubscriptionPlanConfig = {
   maxUsers: number;
   maxFarms: number;
   billingCycleDays: number;
+  trialPeriodDays: number;
 };
 
 export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanConfig> = {
@@ -19,6 +20,7 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanConf
     maxUsers: 10,
     maxFarms: 3,
     billingCycleDays: 30,
+    trialPeriodDays: 0,
   },
   pro: {
     id: "pro",
@@ -26,7 +28,8 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanConf
     currency: "NGN",
     maxUsers: 10,
     maxFarms: 5,
-    billingCycleDays: 30,
+    billingCycleDays: 180,   // bi-annual (6 months)
+    trialPeriodDays: 90,     // 3 months free trial
   },
   enterprise: {
     id: "enterprise",
@@ -34,7 +37,8 @@ export const SUBSCRIPTION_PLANS: Record<SubscriptionPlanId, SubscriptionPlanConf
     currency: "NGN",
     maxUsers: 50,
     maxFarms: 20,
-    billingCycleDays: 30,
+    billingCycleDays: 180,   // bi-annual (6 months)
+    trialPeriodDays: 90,     // 3 months free trial
   },
 };
 
