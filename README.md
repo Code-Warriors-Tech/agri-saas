@@ -4,13 +4,13 @@ A full-stack Next.js / React agriculture SaaS dashboard with a PostgreSQL databa
 
 ## Features
 
-- 🏭 **Farm Management** - CRUD operations for farms
-- 🌾 **Crop Tracking** - Monitor crops across farms
-- 🐄 **Livestock** - Herds, health status, and care records per farm
-- 🔐 **Authentication** - User signup and login
-- 💳 **Subscriptions** - Billing and subscription management
-- 🔔 **Notifications** - Alerts and updates system
-- 📊 **Analytics** - Yield trends and farm health metrics
+- **Farm Management** - CRUD operations for farms
+- **Crop Tracking** - Monitor crops across farms
+- **Livestock** - Herds, health status, and care records per farm
+- **Authentication** - User signup and login
+- **Subscriptions** - Billing and subscription management
+- **Notifications** - Alerts and updates system
+- **Analytics** - Yield trends and farm health metrics
 
 ## Tech Stack
 
