@@ -4451,7 +4451,12 @@ button.primary:hover {
 
 .landing-footer {
   margin-top: auto;
-  background: var(--rp-green-950);
+  background:
+    linear-gradient(180deg, rgba(5, 46, 22, 0.78), rgba(5, 46, 22, 0.9)),
+    url("/images/hero-farm-field.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
   color: rgba(255, 255, 255, 0.78);
 }
 
