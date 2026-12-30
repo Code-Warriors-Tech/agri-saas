@@ -4126,7 +4126,7 @@ button.primary:hover {
   background:
     radial-gradient(900px 420px at 20% -10%, rgba(220, 252, 231, 0.22), transparent 60%),
     linear-gradient(150deg, rgba(5, 46, 22, 0.55), rgba(21, 83, 45, 0.7)),
-    url("/images/hero-farm.jpg");
+    url("/images/hero-farm-field.jpg");
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
